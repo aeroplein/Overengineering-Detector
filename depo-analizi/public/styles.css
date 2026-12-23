@@ -22,7 +22,7 @@ nav ol { margin: 0; padding-left: 18px; }
 nav li { margin-bottom: 6px; }
 nav label { display: block; font-weight: 600; margin: 16px 0 6px; }
 nav input { width: 100%; }
-dl { display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; margin: 8px 0 0; }
+dl { display: grid; grid-template-columns: minmax(0, 1fr) fit-content(55%); gap: 4px 8px; margin: 8px 0 0; }
 dt { color: #4a5b70; }
 dd { margin: 0; text-align: right; font-weight: 600; }
 .filter { display: flex; justify-content: space-between; width: 100%; padding: 4px 8px; border-radius: 4px; }
@@ -35,6 +35,8 @@ th:first-child, td:first-child { padding-left: 16px; }
 thead th { position: sticky; top: 0; background: #eef1f5; font-size: 12px; font-weight: 600; color: #3f5068; white-space: nowrap; }
 .num { text-align: right; font-variant-numeric: tabular-nums; }
 .reason { color: #3f5068; }
+#deps .reason { overflow-wrap: anywhere; }
+#deps th:nth-child(5) { white-space: normal; }
 #items tr { cursor: pointer; }
 #items tr:hover { background: #f4f6f8; }
 #items tr.selected { background: #dfe7f1; }

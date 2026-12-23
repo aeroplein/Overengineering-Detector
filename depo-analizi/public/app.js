@@ -228,6 +228,7 @@ function renderFilters() {
 }
 
 const SAMPLES = [
+    ["sindresorhus/np/tree/5ca53e9", "Çıkarılabilir, incelenecek ve gerekli paketler bir arada"],
     ["expressjs/express", "Çok bağımlılıklı, olgun bir kütüphane"],
     ["expressjs/morgan", "Küçük bir ara katman paketi"],
     ["expressjs/cors", "Az bağımlılıklı küçük depo"],
