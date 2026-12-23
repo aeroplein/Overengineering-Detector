@@ -17,7 +17,7 @@ test("rejected links", () => {
     }
 });
 
-function archive() {
+async function archive() {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "da-"));
     const root = path.join(dir, "repo-abc");
     fs.mkdirSync(path.join(root, "node_modules/x"), { recursive: true });
@@ -26,7 +26,7 @@ function archive() {
     fs.writeFileSync(path.join(root, "image.png"), "png");
     fs.writeFileSync(path.join(root, "node_modules/x/i.js"), "1");
     fs.symlinkSync("/etc/passwd", path.join(root, "link.js"));
-    tar.create({ gzip: true, sync: true, cwd: dir, file: path.join(dir, "r.tgz") }, ["repo-abc"]);
+    await tar.create({ gzip: true, cwd: dir, file: path.join(dir, "r.tgz") }, ["repo-abc"]);
     const bytes = fs.readFileSync(path.join(dir, "r.tgz"));
     fs.rmSync(dir, { recursive: true, force: true });
     return bytes;
@@ -35,12 +35,12 @@ const serve = (body, status = 200) => async () => new Response(body, { status })
 const repo = { owner: "a", repo: "b" };
 
 test("reads source files only and strips the root folder", async () => {
-    const files = await fetchRepo(repo, { fetchImpl: serve(archive()) });
+    const files = await fetchRepo(repo, { fetchImpl: serve(await archive()) });
     assert.deepEqual(files.map(f => f.path).sort(), ["a.js", "package.json"]);
 });
 test("limits", async () => {
     for (const limits of [{ archive: 10 }, { unpacked: 1 }, { files: 1 }]) {
-        await assert.rejects(fetchRepo(repo, { fetchImpl: serve(archive()), limits: { ...LIMITS, ...limits } }), { code: "TOO_LARGE" });
+        await assert.rejects(fetchRepo(repo, { fetchImpl: serve(await archive()), limits: { ...LIMITS, ...limits } }), { code: "TOO_LARGE" });
     }
 });
 test("errors", async () => {
@@ -48,4 +48,8 @@ test("errors", async () => {
     await assert.rejects(fetchRepo(repo, { fetchImpl: serve("", 500) }), { code: "GITHUB_DOWN" });
     await assert.rejects(fetchRepo(repo, { fetchImpl: async () => { throw new TypeError("net"); } }), { code: "GITHUB_DOWN" });
     await assert.rejects(fetchRepo(repo, { fetchImpl: serve("not a tarball") }), { code: "GITHUB_DOWN" });
+});
+test("an oversized source file is listed without its text", async () => {
+    const files = await fetchRepo(repo, { fetchImpl: serve(await archive()), limits: { ...LIMITS, file: 0 } });
+    assert.equal(files.find(f => f.path === "a.js").text, null);
 });

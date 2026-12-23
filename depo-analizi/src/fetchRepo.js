@@ -1,5 +1,5 @@
 import zlib from "node:zlib";
-import * as tar from "tar";
+import { entries } from "tar";
 import { AppError } from "./errors.js";
 
 export const LIMITS = {
@@ -48,36 +48,16 @@ async function download(url, fetchImpl, limits) {
 }
 
 // Reads the archive in memory: nothing from the repository is written to disk or executed.
-function readEntries(buffer, limits) {
+async function readEntries(buffer, limits) {
     const tarBytes = zlib.gunzipSync(buffer, { maxOutputLength: limits.unpacked });
-    return new Promise((resolve, reject) => {
-        const files = [];
-        let failed = false;
-        const parser = new tar.Parser({
-            strict: true,
-            onReadEntry: entry => {
-                const path = entry.path.split("/").slice(1).join("/");
-                if (failed || entry.type !== "File" || SKIPPED.test(path) || !WANTED.test(path)) {
-                    return entry.resume();
-                }
-                if (files.length >= limits.files) {
-                    failed = true;
-                    reject(tooLarge());
-                    return entry.resume();
-                }
-                if (entry.size > limits.file) {
-                    files.push({ path, text: null });
-                    return entry.resume();
-                }
-                const chunks = [];
-                entry.on("data", chunk => chunks.push(chunk));
-                entry.on("end", () => files.push({ path, text: Buffer.concat(chunks).toString("utf8") }));
-            }
-        });
-        parser.on("error", reject);
-        parser.on("end", () => resolve(files));
-        parser.end(tarBytes);
-    });
+    const files = [];
+    for await (const entry of entries(tarBytes, { strict: true })) {
+        const path = entry.path.split("/").slice(1).join("/");
+        if (entry.type !== "File" || SKIPPED.test(path) || !WANTED.test(path)) continue;
+        if (files.length >= limits.files) throw tooLarge();
+        files.push({ path, text: entry.size > limits.file ? null : await entry.text() });
+    }
+    return files;
 }
 
 export async function fetchRepo({ owner, repo }, { fetchImpl = fetch, limits = LIMITS } = {}) {
