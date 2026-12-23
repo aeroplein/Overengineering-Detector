@@ -61,3 +61,6 @@ yarn.lock
 .instructions.md
 AGENTS.md
 copilot-instructions.md
+
+# new app keeps its lock file
+!depo-analizi/package-lock.json
