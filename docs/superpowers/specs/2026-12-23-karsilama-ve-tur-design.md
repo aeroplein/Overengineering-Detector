@@ -11,17 +11,14 @@ Kapsam dışı: üyelik, karar kurallarında değişiklik, yeni bağımlılık, 
 - **B. Tek uzun sayfa:** basit, ama geçiş zayıf ve rehber atlanır.
 - **C. Ayrı rehber sayfası:** kolay, ama okurken araç görünmez.
 
-## 1. Karşılama ekranı
-- Başlık: **Projen gereğinden ağır mı?**
-- Metin: "GitHub linkini ver. Paketlerinin ne kadar yük getirdiğini, hangisini çıkarabileceğini ve kodda nerede kullandığını gösterelim."
-- Üç adım: **Linki yapıştır** → **Kararı gör** → **Koddaki kanıta bak**
-- Not: "Üyelik yok. Depodaki kod çalıştırılmaz."
-- Düğmeler: **Araca geç** (ana) ve **Nasıl çalışır?** (araca geçip turu başlatır)
-
-İlk ziyarette açılır. Geçildikten sonra tarayıcı bunu hatırlar; başlıktaki "Trimly"ye basınca geri gelir.
+## 1. Açılış paneli
+Karşılama kartı yerine kurumsal bir yönetim paneli: sol menü, dört gösterge, karar dağılımı,
+en ağır paketler, öncelikli aksiyonlar, son analizler. Her ziyarette açılır; başlıktaki "Trimly" geri getirir.
+Kullanıcının son analizi gösterilir; yoksa `sample.json` içindeki, **örnek olduğu yazılı** `sindresorhus/np` raporu.
+**Projeni analiz et** / **Yeni analiz** araca geçirir, **Nasıl çalışır?** turu başlatır.
 
 ## 2. Geçiş
-Karşılama yukarı kayıp solarken araç belirir (yaklaşık 400 ms). Cihazda hareket azaltma açıksa anında geçer.
+Panel yukarı kayıp solarken araç belirir (yaklaşık 400 ms). Cihazda hareket azaltma açıksa anında geçer.
 
 ## 3. Tur
 Başlıkta her zaman **Rehber** düğmesi. İlgili alan vurgulanır, gerisi kararır; yanında kısa bir kutu,

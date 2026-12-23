@@ -280,6 +280,16 @@ function remember(data) {
     renderRecent();
 }
 
+// The dashboard shows the latest analysis, without its code evidence.
+function keepForDashboard({ repo, totals, insights, items }) {
+    const slim = items.map(({ name, verdict, uses, weight }) => ({ name, verdict, uses, weight }));
+    try {
+        localStorage.setItem("lastReport", JSON.stringify({ repo, totals, insights, items: slim }));
+    } catch {
+        // Without storage the dashboard keeps showing the sample.
+    }
+}
+
 function show(data) {
     report = data;
     filter = "all";
@@ -338,6 +348,7 @@ $("form").addEventListener("submit", async event => {
         status.textContent = "";
         show(data);
         remember(data);
+        keepForDashboard(data);
     } catch (error) {
         status.className = "error";
         status.textContent = error.message;

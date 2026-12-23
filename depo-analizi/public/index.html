@@ -9,7 +9,7 @@
 </head>
 <body>
     <header>
-        <h1><button type="button" id="home" title="Tanıtım ekranına dön">Trimly</button></h1>
+        <h1><button type="button" id="home" title="Panele dön">Trimly</button></h1>
         <form id="form" novalidate>
             <label for="url" class="sr">GitHub depo linki</label>
             <input id="url" type="url" inputmode="url" autocomplete="off" placeholder="https://github.com/sahip/depo" required>
@@ -112,21 +112,37 @@
 
         <aside id="detail" aria-live="polite" hidden></aside>
     </div>
-    <div id="welcome" hidden>
-        <div class="welcome-card">
-            <p class="brand">Trimly</p>
-            <h2 id="welcomeTitle" tabindex="-1">Projen gereğinden ağır mı?</h2>
-            <p>GitHub linkini ver. Paketlerinin ne kadar yük getirdiğini, hangisini çıkarabileceğini ve kodda nerede kullandığını gösterelim.</p>
-            <ol>
-                <li><b>Linki yapıştır</b><span>Herkese açık bir GitHub projesi.</span></li>
-                <li><b>Kararı gör</b><span>Her paket için: çıkarılabilir, incele ya da gerekli.</span></li>
-                <li><b>Koddaki kanıta bak</b><span>Kararın dayandığı satırlar.</span></li>
-            </ol>
-            <div class="actions">
-                <button type="button" id="enter" class="primary">Araca geç</button>
-                <button type="button" id="howto">Nasıl çalışır?</button>
+    <div id="dashboard" hidden>
+        <aside class="dash-nav" aria-label="Panel menüsü">
+            <p class="dash-brand">Trimly</p>
+            <button type="button" aria-current="page">Genel bakış</button>
+            <button type="button" id="enter">Yeni analiz</button>
+            <button type="button" id="howto">Nasıl çalışır?</button>
+            <p class="dash-foot">Üyelik yok. Depodaki kod çalıştırılmaz.</p>
+        </aside>
+        <div class="dash-main">
+            <div class="dash-top">
+                <div>
+                    <h2 id="dashTitle" tabindex="-1">Bağımlılık yönetim paneli</h2>
+                    <p>Projendeki paket yükünü gösterir, neyi çıkarabileceğini koddaki kanıtıyla söyler.</p>
+                </div>
+                <button type="button" id="dashNew" class="primary">Projeni analiz et</button>
             </div>
-            <p class="muted">Üyelik yok. Depodaki kod çalıştırılmaz.</p>
+            <p id="dashSource" class="dash-source"></p>
+            <div id="kpis" class="kpis"></div>
+            <div class="dash-grid">
+                <section class="card"><h3>Karar dağılımı</h3><div id="split"></div></section>
+                <section class="card"><h3>En ağır paketler</h3><div id="heavy"></div></section>
+                <section class="card">
+                    <h3>Öncelikli aksiyonlar</h3>
+                    <table><thead><tr><th>Bulgu</th><th>Ne yapmalı</th></tr></thead><tbody id="actions"></tbody></table>
+                </section>
+                <section class="card">
+                    <h3>Son analizlerin</h3>
+                    <table><thead><tr><th>Depo</th><th>Sonuç</th><th><span class="sr">İşlem</span></th></tr></thead><tbody id="history"></tbody></table>
+                    <p id="noHistory" class="muted">Henüz analiz yok. İlk analizinden sonra burada listelenir.</p>
+                </section>
+            </div>
         </div>
     </div>
     <dialog id="tour" aria-labelledby="tourCount" aria-describedby="tourText">
@@ -143,6 +159,6 @@
     </dialog>
     <script src="app.js"></script>
     <script src="tour.js"></script>
-    <script src="welcome.js"></script>
+    <script src="dashboard.js"></script>
 </body>
 </html>
