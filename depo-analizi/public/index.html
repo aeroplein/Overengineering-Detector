@@ -115,9 +115,10 @@
     </div>
     <div id="landing" hidden>
         <nav class="land-nav" aria-label="Tanıtım">
-            <b>Trimly</b>
-            <a href="#land-weight">Yük</a>
+            <b><svg class="mark-logo" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="6"/><path d="M6 8h12M12 8v10"/></svg>Trimly</b>
+            <a href="#land-features">Özellikler</a>
             <a href="#land-product">Ürün</a>
+            <a href="#land-price">Fiyat</a>
             <a href="#land-limits">Sorular</a>
             <button type="button" id="navStart" class="cta">Projeni analiz et</button>
         </nav>
@@ -159,6 +160,18 @@
             </div>
         </section>
 
+        <section class="features" id="land-features">
+            <h3>Paket temizliği için gereken her şey</h3>
+            <ul>
+                <li><b>Satır satır kanıt</b><span>Her kararın yanında dosya adı, satır numarası ve çevresindeki kod.</span></li>
+                <li><b>Yerine yazacağın kod</b><span>Node.js aynı işi yapıyorsa karşılığını kopyalayabileceğin şekilde gösterir.</span></li>
+                <li><b>Gerçek ağırlık</b><span>Dolaylı bağımlılıklarla birlikte paket sayısı ve kurulum boyutu.</span></li>
+                <li><b>Ağırlık ve kullanım grafiği</b><span>Büyük ama az kullanılan paketler bir bakışta ayrışır.</span></li>
+                <li><b>Filtre ve arama</b><span>Yalnızca çıkarılabilir ya da incelenecek olanlara odaklan.</span></li>
+                <li><b>Alt klasör analizi</b><span>Deponun tamamını değil, tek bir klasörünü de incele.</span></li>
+            </ul>
+        </section>
+
         <section class="weight" id="land-weight">
             <div>
                 <h3><span id="countDirect">35</span> paket eklendi,<br><span id="countTotal">237</span>'den fazlası kuruldu.</h3>
@@ -179,6 +192,19 @@
             </dl>
         </section>
 
+        <section class="price" id="land-price">
+            <h3>Tek plan: ücretsiz</h3>
+            <div class="plan">
+                <p class="amount">0 ₺</p>
+                <ul>
+                    <li>Herkese açık depolar</li>
+                    <li>Üyelik ve kurulum yok</li>
+                    <li>Dakikada 10 analize kadar</li>
+                </ul>
+                <button type="button" id="priceStart" class="cta">Ücretsiz analiz et</button>
+            </div>
+        </section>
+
         <section class="faq" id="land-limits">
             <h3>Kullanmadan önce</h3>
             <details><summary>Yapay zekâ mı kullanıyor?</summary><p>Hayır. Kararlar sabit kurallardan gelir, aynı kod aynı sonucu alır.</p></details>
@@ -190,6 +216,7 @@
             <h3>Projende ne taşıdığını gör.</h3>
             <button type="button" id="endStart" class="cta">Projeni analiz et</button>
         </section>
+        <footer class="land-foot"><span>Trimly</span><span>Kararlar sabit kurallardan gelir. Depodaki kod çalıştırılmaz.</span></footer>
     </div>
     <dialog id="tour" aria-labelledby="tourCount" aria-describedby="tourText">
         <div id="spot"></div>

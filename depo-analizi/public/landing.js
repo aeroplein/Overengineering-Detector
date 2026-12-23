@@ -61,7 +61,7 @@ function leaveLanding(then) {
     setTimeout(done, 400);
 }
 
-for (const id of ["enter", "navStart", "endStart"]) $(id).addEventListener("click", () => leaveLanding(() => $("url").focus()));
+for (const id of ["enter", "navStart", "priceStart", "endStart"]) $(id).addEventListener("click", () => leaveLanding(() => $("url").focus()));
 $("howto").addEventListener("click", () => leaveLanding(startTour));
 $("replay").addEventListener("click", playDemo);
 $("home").addEventListener("click", showLanding);

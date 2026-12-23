@@ -43,7 +43,7 @@ thead th { position: sticky; top: 0; background: #eef1f5; font-size: 12px; font-
 .pick { font-weight: 600; text-align: left; }
 .link { color: #1f4e86; font-weight: 600; white-space: nowrap; }
 #none { padding: 8px 16px; }
-.warning { margin: 0; padding: 6px 16px; background: #fff4d6; border-bottom: 1px solid #e6d29a; overflow-wrap: anywhere; }
+.warning { margin: 0; padding: 6px 16px; background: #dfe7f1; border-bottom: 1px solid #b9c4d1; overflow-wrap: anywhere; }
 aside { grid-column: 3; width: min(440px, 34vw); overflow: auto; border-left: 1px solid #c9d1db; overflow-wrap: anywhere; }
 aside .body { padding: 8px 16px 24px; }
 aside ul { list-style: none; margin: 0; padding: 0; }
@@ -55,7 +55,7 @@ pre { margin: 0; padding: 6px 10px; background: #eef1f5; border-radius: 4px; whi
 .code .hit { background: #cfdced; }
 .chip { display: inline-block; white-space: nowrap; font-size: 12px; font-weight: 600; padding: 0 8px; border-radius: 4px; background: #e4e8ed; color: #2f4568; }
 .chip.removable { background: #2f4568; color: #fff; }
-.chip.review { background: #fff0c2; color: #5f4200; }
+.chip.review { background: #cfdced; color: #14263f; }
 @media (max-width: 1100px) {
     .app { grid-template-columns: 200px minmax(0, 1fr); height: auto; }
     aside { grid-column: 2; width: auto; border-top: 1px solid #c9d1db; }
