@@ -486,7 +486,7 @@ flowchart TB
 |---|---|---|---|
 | ~~K1~~ | Kapsam ilk yayın için yeterli mi? | **Karar: Evet** (23 Aralık 2026) | |
 | **K2** | Arayüz dili Türkçe mi kalsın? | Türkçe kalsın, README'ye İngilizce özet ekle. Yurt dışına başvurulacaksa arayüz İngilizce olmalı | Tüm metinler |
-| **K3** | Ürünün adı ne? Depoda "Overengineering Detector", sitede "Depo analizi" yazıyor | Sitede de "Overengineering Detector" kullan, "Depo analizi" alt başlık olsun | Başlık, README |
+| ~~K3~~ | Ürünün adı ne? | **Karar: Sitede Trimly** (23 Aralık 2026). Depo adı aynı kalır | |
 | **K4** | Yayından sonra ilk ne eklensin? | Eksik bildirilen paketler (FR-16) ve paylaşım linki (FR-17). Monorepo ve `devDependencies` sonra | Sonraki sürüm |
 
 ---

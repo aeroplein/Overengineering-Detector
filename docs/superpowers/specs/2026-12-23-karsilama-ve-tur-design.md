@@ -18,7 +18,7 @@ Kapsam dışı: üyelik, karar kurallarında değişiklik, yeni bağımlılık, 
 - Not: "Üyelik yok. Depodaki kod çalıştırılmaz."
 - Düğmeler: **Araca geç** (ana) ve **Nasıl çalışır?** (araca geçip turu başlatır)
 
-İlk ziyarette açılır. Geçildikten sonra tarayıcı bunu hatırlar; başlıktaki "Depo analizi"ne basınca geri gelir.
+İlk ziyarette açılır. Geçildikten sonra tarayıcı bunu hatırlar; başlıktaki "Trimly"ye basınca geri gelir.
 
 ## 2. Geçiş
 Karşılama yukarı kayıp solarken araç belirir (yaklaşık 400 ms). Cihazda hareket azaltma açıksa anında geçer.

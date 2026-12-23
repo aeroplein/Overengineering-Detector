@@ -131,6 +131,7 @@ header input:focus-visible, header form button:focus-visible { outline-color: #9
 .welcome-card h2 { font-size: 28px; line-height: 1.3; }
 .welcome-card h2:focus { outline: none; }
 .welcome-card > p { font-size: 15px; }
+.welcome-card > .brand { margin: 0 0 8px; font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #4a5b70; }
 .welcome-card .actions + .muted { margin-top: 12px; font-size: 13px; }
 .welcome-card ol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 20px 0; padding: 0; list-style-position: inside; }
 .welcome-card li { padding: 12px; border-radius: 6px; background: #eef1f5; }

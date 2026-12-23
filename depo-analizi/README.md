@@ -1,4 +1,4 @@
-# Depo analizi
+# Trimly
 
 Node.js 22 ve üstü. `npm install && npm start`, sonra http://localhost:3002. Testler: `npm test`.
 
