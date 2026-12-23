@@ -1,114 +1,118 @@
-# Overengineering Detector: Gereksinim Dokümanı
+# Overengineering Detector v2: Gereksinim Dokümanı
 
-**Sürüm:** 0.2 (taslak) · **Tarih:** 23 Aralık 2026 · **İncelenen kod:** `9e02c66`
+**Sürüm:** 1.0 (taslak) · **Tarih:** 23 Aralık 2026 · **İncelenen kod:** `depo-analizi` branch'i, `f1c537f`
 
-Bu doküman iki soruya cevap verir: **Bu proje bugün ne yapıyor?** ve **Bundan sonra ne yapmalı?**
-İlk kısım koddan ve çalıştırılmış uygulamadan çıkarıldı. İkinci kısım öneridir, [Bölüm 12](#12-karar-bekleyen-konular)'deki kararlarla kesinleşir.
+Bu doküman **yeni sürümü (v2, [`depo-analizi/`](../depo-analizi/))** anlatır. Eski sürüm (v1, [`legacy/`](../legacy/)) yalnızca [Bölüm 2](#2-eski-sürümden-farkı)'de karşılaştırma için geçer. İçindeki bilgiler kod okunarak ve uygulama çalıştırılarak çıkarıldı.
 
 | Etiket | Anlamı |
 |---|---|
 | ✅ Var | Kodda var ve çalışıyor |
-| ⚠️ Eksik | Kodda var ama hatalı ya da yarım |
+| ⚠️ Eksik | Var ama hatalı ya da yarım |
 | 🆕 Öneri | Kodda yok, eklenmesi öneriliyor |
 
-**İçindekiler:** [1 Özet](#1-proje-ne-işe-yarıyor) · [2 Bu hangi sürüm?](#2-bu-hangi-sürüm) · [3 Hedef kitle](#3-hedef-kitle-ve-roller) · [4 Kapsam](#4-kapsam) · [5 Use case'ler](#5-use-caseler) · [6 Fonksiyonel gereksinimler](#6-fonksiyonel-gereksinimler) · [7 Kalite gereksinimleri](#7-kalite-gereksinimleri) · [8 Mimari](#8-mimari) · [9 Veritabanı](#9-veritabanı) · [10 Sequence diyagramları](#10-sequence-diyagramları) · [11 Puanlama](#11-puanlama-nasıl-çalışıyor) · [12 Kararlar](#12-karar-bekleyen-konular) · [13 Yol haritası](#13-önerilen-yol-haritası)
+**İçindekiler:** [1 Özet](#1-bu-site-ne-yapıyor) · [2 v1 farkı](#2-eski-sürümden-farkı) · [3 Hedef kitle](#3-hedef-kitle) · [4 Kapsam](#4-kapsam) · [5 Use case'ler](#5-use-caseler) · [6 Fonksiyonel gereksinimler](#6-fonksiyonel-gereksinimler) · [7 Kalite gereksinimleri](#7-kalite-gereksinimleri) · [8 Mimari](#8-mimari) · [9 Veri modeli](#9-veri-modeli-veritabanı-var-mı) · [10 Sequence diyagramları](#10-sequence-diyagramları) · [11 Karar kuralları](#11-karar-nasıl-veriliyor) · [12 Kararlar](#12-karar-bekleyen-konular) · [13 Yol haritası](#13-önerilen-yol-haritası)
 
 ---
 
-## 1. Proje ne işe yarıyor?
+## 1. Bu site ne yapıyor?
 
-**Tek cümleyle:** Bir yazılım projesi için seçilen teknolojilerin, projenin büyüklüğüne göre **fazla mı, az mı, yerinde mi** olduğunu puanlayan bir web uygulaması.
+**Tek cümleyle:** Bir GitHub deposunun linkini alır, kodunu okur ve kullandığı npm paketlerinden **hangilerinin gereksiz olabileceğini, koddaki satırları göstererek** söyler.
 
-**Çözdüğü problem:** Günde 50 kişinin gireceği bir portfolyo sitesi için Kubernetes, AWS ve Redis kurmak gereksizdir (*overengineering*). Günde 10.000 kullanıcılı kurumsal bir sistemi yalnızca React ve Node.js ile, veritabanı olmadan kurmak ise yetersizdir (*underengineering*). Uygulama bu uyumsuzluğu gösterir.
+**Çözdüğü problem:** Bir projeye paket eklemek tek komuttur, ama her paket boyut, güvenlik riski ve bakım yükü getirir. Çoğu zaman "bu paket hâlâ gerekli mi, Node.js bunu zaten yapmıyor mu?" sorusuna kimse dönüp bakmaz.
 
 **Kullanıcı ne yapar?**
 
-1. Kayıt olur, giriş yapar.
-2. Projesini tanımlar: ad, günlük kullanıcı sayısı, ölçek (Personal / Startup / Enterprise).
-3. Kullandığı teknolojileri listeden **elle** işaretler.
-4. **Analyze** düğmesine basar.
-5. Puan, risk seviyesi, uyarılar ve öneriler görür. İsterse farklı bir senaryo dener, iki projeyi karşılaştırır ya da raporu yazdırır.
+1. Siteyi açar. Kayıt ya da giriş yoktur.
+2. GitHub linkini yapıştırır ya da hazır örneklerden birine tıklar.
+3. **Genel bakış**'ta paketlerin ne kadar yer kapladığını ve önce neye bakması gerektiğini görür.
+4. **Bağımlılıklar**'da her paketin kararını görür: *Çıkarılabilir*, *İncele* ya da *Gerekli*.
+5. Bir pakete tıklar, kararın dayandığı kod satırlarını okur.
 
-![Çalışma alanı: solda projeler, sağda proje formu ve teknoloji seçimi](images/ui-workspace.png)
+**Örnek:** Kodda `uuid` paketi yalnızca `v4()` için kullanılıyorsa sonuç *Çıkarılabilir* olur ve yerine Node.js'in kendi `crypto.randomUUID()` fonksiyonu önerilir.
 
-![Analiz sonucu: puan, grafikler, uyarılar ve öneriler](images/ui-analysis.png)
+![Giriş ekranı: örnek depolar ve kural listeleri](images/v2-giris.png)
+
+![Genel bakış: paket sayısı, kurulum boyutu, ağırlık ve kullanım grafiği](images/v2-genel-bakis.png)
+
+![Bağımlılıklar: her paketin kararı ve sağda kod kanıtı](images/v2-bagimliliklar.png)
 
 ### Ne yapmıyor?
 
-Adından farklı şeyler beklenebileceği için açıkça yazıyoruz:
-
-- **Kod okumaz.** GitHub deposunu ya da `package.json` dosyasını taramaz. Bildiği tek şey kullanıcının işaretledikleridir.
-- **Yapay zekâ kullanmaz.** Kodda "AI explanation" diye geçen metin, sabit bir cümle kalıbına sayıların yerleştirilmesidir. Hiçbir modele istek gitmez.
-- **Proje paylaşmaz.** Formda "Public" seçeneği var ama bir etkisi yok. Public proje de yalnızca sahibine görünür.
+- **Paketi senin yerine silmez**, kodu değiştirmez. Yalnızca rapor verir.
+- **Depodaki kodu çalıştırmaz**, `npm install` yapmaz. Dosyaları metin olarak okur.
+- **Yapay zekâ kullanmaz.** Kararlar sabit kurallardan gelir, aynı kod aynı kararı alır.
+- **Mimariyi değerlendirmez.** "Kubernetes gereksiz" ya da "bu sınıf fazla soyut" demez. "Overengineering"in yalnızca *gereksiz bağımlılık* kısmına bakar.
 
 ---
 
-## 2. Bu hangi sürüm?
+## 2. Eski sürümden farkı
 
-Depodaki ipuçları bunun **bir ders projesi olarak yazılmış, senin bilgisayarından gelen sürüm** olduğunu düşündürüyor:
+| | v1 (`legacy/`) | v2 (`depo-analizi/`) |
+|---|---|---|
+| Girdi | Kullanıcı teknolojileri elle işaretler | GitHub linki |
+| Dayanak | Kullanıcının beyanı | Koddaki satırlar |
+| Çıktı | 0'dan başlayan bir puan | Paket başına karar ve gerekçe |
+| Giriş / hesap | Var | Yok |
+| Veritabanı | PostgreSQL, 7 tablo | Yok |
+| Arayüz dili | İngilizce | Türkçe |
+| Durum | Arşiv, geliştirilmiyor | **Güncel ürün** |
 
-| İpucu | Nerede |
+v2, v1'in devamı değil, aynı soruya farklı bir cevap. Kod paylaşmıyorlar.
+
+---
+
+## 3. Hedef kitle
+
+**Karar: Bu bir portfolyo projesi.** Bu yüzden iki ayrı kitlesi var.
+
+| Kitle | Kim? | Neye ihtiyacı var? |
+|---|---|---|
+| **Kullanan** (birincil) | Node.js / JavaScript geliştiricisi, özellikle kendi projesini sadeleştirmek isteyen öğrenci ve junior | Hangi paketi güvenle çıkarabileceğini kanıtıyla görmek |
+| **Kullanan** (ikincil) | Bir projeyi devralan ya da kod inceleyen kişi | Bağımlılıkların hızlı bir özeti |
+| **Değerlendiren** | İşe alım uzmanı, teknik mülakatçı | Linke tıklayıp kurulumsuz, bir dakikada ne yaptığını anlamak |
+
+**Hedef kitle olmayanlar:** Python, Java gibi başka dillerle çalışanlar, özel (private) depolar, büyük monorepo'su olan şirketler.
+
+Kullanan kitle kodda yazmıyor, özelliklerden çıkarıldı.
+
+### Aktörler
+
+| Aktör | Rolü |
 |---|---|
-| Dosya yolu `Downloads/OverEngineeringDetector_swagger_fixed_port3001/` klasörünü gösteriyor | `EXPLAIN.md` |
-| "Beyond the **required** CRUD", "educational purposes", "your institution's policies" | `README.md` |
-| Tek commit var: 21 Mayıs 2026, "initial commit" | git geçmişi |
-
-Yani bu, hatırladığın legacy sürümün kendisi ya da "Swagger + port 3001" düzeltmesi yapılmış hâli olabilir. **Depoda karşılaştırılacak ikinci bir sürüm yok**, bu yüzden kesin söylenemez. Bkz. [K1](#12-karar-bekleyen-konular).
-
----
-
-## 3. Hedef kitle ve roller
-
-**Karar (K2): Bu bir portfolyo projesi.** Bu yüzden iki ayrı kitle var: ürünü kullanan ve projeyi değerlendiren. Kullanan kitle kodda yazmıyor, özelliklerden çıkarıldı.
-
-| Öncelik | Kim? | Neye ihtiyacı var? |
-|---|---|---|
-| Değerlendiren | **İşe alım uzmanı / teknik mülakatçı** | Birkaç dakikada projeyi anlamak, kurulum yapmadan denemek, temiz ve test edilmiş kod görmek |
-| Birincil kullanıcı | **Öğrenci / junior geliştirici** | "Bu projeye bu kadar teknoloji gerekli mi?" sorusuna gerekçeli bir cevap |
-| İkincil kullanıcı | **Küçük ekip ya da startup kurucusu** | Başlamadan önce alternatif stack'leri kıyaslamak |
-| İkincil kullanıcı | **Eğitmen / mentor** | Mimari tartışmasını somut bir puan üzerinden yürütmek |
-
-**Enterprise mimarları hedef kitle değil.** "Enterprise" yalnızca bir ölçek seçeneği. Ekip büyüklüğü, bütçe, güvenlik ya da mevzuat gibi kurumsal kararları belirleyen bilgiler sorulmuyor.
-
-### Sistemdeki roller
-
-| Rol | Ne yapabilir? | Nasıl alınır? |
-|---|---|---|
-| **Ziyaretçi** | Kayıt, giriş | Varsayılan |
-| **Kullanıcı** | Kendi projeleri, analiz, simülasyon, karşılaştırma, bilgi bankası | Kayıt olarak |
-| **Admin** | Teknoloji kataloğu ve bilgi bankası | E-postası `ADMIN_EMAIL` ayarıyla aynı olan hesap |
-
-Admin ekranında proje ve analiz bölümleri gizlidir. Bu kısıt yalnızca arayüzde var, API admin'in proje oluşturmasına izin verir.
+| **Ziyaretçi** | Tek kullanıcı türü. Hesap ve rol yok |
+| **GitHub** | Deponun arşivini verir |
+| **npm kayıt sistemi** | Paketlerin sürüm, boyut ve alt bağımlılık bilgisini verir |
 
 ---
 
 ## 4. Kapsam
 
-### Önerilen v1 kapsamı
-
-Amaç özellik sayısını artırmak değil, **var olanı güvenilir ve kolay denenir hâle getirmek**. Tek yeni özellik önerisi demo girişidir. Ana özellik puanlama ve puanlama şu an kendisiyle çelişiyor ([Bölüm 11](#çelişkiler)).
-
 | Kapsam içinde | Kapsam dışında |
 |---|---|
-| Hesap açma, giriş, çıkış | Depodan / `package.json`'dan otomatik teknoloji tespiti |
-| Proje oluşturma, düzenleme, silme | Gerçek yapay zekâ entegrasyonu |
-| Katalogdan teknoloji seçimi | Public proje paylaşımı, topluluk, yorum |
-| Puanlama, uyarı ve öneriler | Takım hesabı, ortak düzenleme |
-| Analiz geçmişi | Ödeme, abonelik |
-| What-if simülasyonu | Mobil uygulama |
-| İki projeyi karşılaştırma | Şifre sıfırlama, e-posta doğrulama, SSO |
-| Rapor yazdırma | Bütçe / ekip büyüklüğü gibi yeni girdiler |
-| Bilgi bankası ve admin katalog yönetimi | |
-| **Puanlama ve kurulum hatalarının giderilmesi** | |
-| **Canlı demo ve tek tıkla demo girişi** (🆕 öneri) | |
+| Herkese açık GitHub depoları | Özel depolar, GitLab, Bitbucket |
+| JavaScript ve TypeScript | Diğer diller |
+| `dependencies` listesi | `devDependencies` ve peer bağımlılıklar |
+| Kök klasör ya da linkte verilen alt klasör | Monorepo (`workspaces`) |
+| Paket başına karar, gerekçe ve kod kanıtı | Otomatik kod değişikliği, pull request açma |
+| Tahmini paket sayısı ve kurulum boyutu | Kilit dosyasına göre kesin boyut |
+| 20 paketlik kural listesi (10 birebir, 10 benzer) | Yapay zekâ ile öneri |
+| Son 5 analizin tarayıcıda hatırlanması | Hesap, sunucuda geçmiş, rapor paylaşma linki |
+| | Güvenlik açığı taraması (`npm audit` bunu yapıyor) |
 
-Kapsam dışı kalanlar "kötü fikir" değil, "v1'de yok" demek. Bu araç gereksiz karmaşıklığı ölçtüğü için kendisi de sade kalmalı.
+### Sınırlar
 
-### Varsayımlar ve kısıtlar
+| Sınır | Değer |
+|---|---|
+| İndirilen arşiv | 20 MB |
+| Açılmış hâli | 100 MB |
+| Okunan dosya | 2.000 |
+| Tek dosya | 1 MB, büyükse okunmaz ve raporda listelenir |
+| İndirme süresi | 30 saniye |
+| npm sorguları | 20 saniye, en fazla 800 paket |
+| İstek sayısı | Ziyaretçi başına dakikada 10, toplamda 60 |
+| Aynı anda analiz | 2 |
 
-- Kullanıcının verdiği bilgi doğru kabul edilir.
-- Puan bir uzman görüşü değil, tartışma başlatan bir göstergedir. Ağırlıkların bilimsel bir kaynağı yok.
-- Mevcut teknoloji korunur: Express, PostgreSQL, framework'süz HTML/CSS/JS.
+Örneğin `facebook/react` bu sınırları aştığı için analiz edilemiyor.
 
 ---
 
@@ -117,81 +121,72 @@ Kapsam dışı kalanlar "kötü fikir" değil, "v1'de yok" demek. Bu araç gerek
 ```mermaid
 flowchart LR
     V["👤 Ziyaretçi"]
-    U["👤 Kullanıcı"]
-    A["👤 Admin"]
-
-    subgraph S["Overengineering Detector"]
-        UC1(["UC-01 Kayıt ol"])
-        UC2(["UC-02 Giriş / çıkış yap"])
-        UC3(["UC-03 Projelerini yönet"])
-        UC4(["UC-04 Teknoloji seç"])
-        UC5(["UC-05 Projeyi analiz et"])
-        UC6(["UC-06 Geçmişi gör"])
-        UC7(["UC-07 What-if dene"])
-        UC8(["UC-08 İki projeyi karşılaştır"])
-        UC9(["UC-09 Raporu yazdır"])
-        UC10(["UC-10 Bilgi bankasını oku"])
-        UC11(["UC-11 Teknoloji kataloğunu yönet"])
+    subgraph S["Overengineering Detector v2"]
+        UC1(["UC-01 Depoyu analiz et"])
+        UC2(["UC-02 Genel bakışı incele"])
+        UC3(["UC-03 Paket kararını ve kanıtını gör"])
+        UC4(["UC-04 Listeyi filtrele, ara"])
+        UC5(["UC-05 Örnek depo dene"])
+        UC6(["UC-06 Son analizi tekrarla"])
+        UC7(["UC-07 Kuralları oku"])
     end
+    G["🌐 GitHub"]
+    N["🌐 npm"]
 
     V --- UC1
     V --- UC2
-    U --- UC2
-    U --- UC3
-    U --- UC4
-    U --- UC5
-    U --- UC6
-    U --- UC7
-    U --- UC8
-    U --- UC9
-    U --- UC10
-    A --- UC2
-    A --- UC10
-    A --- UC11
-    UC5 -. "include: seçimi kaydeder" .-> UC4
-    UC9 -. "extend: analizden sonra" .-> UC5
+    V --- UC3
+    V --- UC4
+    V --- UC5
+    V --- UC6
+    V --- UC7
+    UC5 -. include .-> UC1
+    UC6 -. include .-> UC1
+    UC4 -. extend .-> UC3
+    UC1 --- G
+    UC1 --- N
 ```
 
-### UC-05 Projeyi analiz et (ana senaryo)
+### UC-01 Depoyu analiz et (ana senaryo)
 
 | | |
 |---|---|
-| **Aktör** | Kullanıcı |
-| **Ön koşul** | Giriş yapılmış, en az bir proje var ve seçili |
-| **Ana akış** | 1. Teknolojileri işaretler. 2. **Analyze**'a basar. 3. Sistem seçimi kaydeder. 4. Puan, uyarı ve önerileri hesaplar. 5. Sonucu geçmişe yazar. 6. Grafikleri ve metni gösterir. |
-| **Alternatif** | Proje seçili değil → "Select a project first." · Hiç teknoloji yok → analiz yine çalışır, ölçeğe göre "underengineered" çıkabilir · Proje başkasına ait → 404 |
-| **Son koşul** | Geçmişe yeni ve değiştirilemez bir kayıt eklenir |
+| **Aktör** | Ziyaretçi. Destekleyen: GitHub, npm |
+| **Ön koşul** | Depo herkese açık ve `package.json` içeriyor |
+| **Ana akış** | 1. Linki yapıştırır, **Analiz et**'e basar. 2. Sistem linki doğrular. 3. Depoyu GitHub'dan belleğe indirir. 4. Kodda hangi paketin nerede kullanıldığını bulur. 5. Her pakete karar verir. 6. npm'den boyutları hesaplar. 7. Genel bakış açılır. |
+| **Son koşul** | Rapor ekranda. Sunucuda hiçbir şey saklanmaz, tarayıcı linki ve özeti hatırlar |
 
-### UC-07 What-if dene
+**Hata durumları**
+
+| Durum | Cevap |
+|---|---|
+| Link GitHub linki değil | 400 "Bağlantı https://github.com/sahip/depo biçiminde olmalı." |
+| Depo yok ya da özel | 404 "Depo bulunamadı…" |
+| Depo çok büyük | 413 "Depo bu aracın sınırlarından büyük…" |
+| `package.json` yok ya da bozuk | 422, nedeni açıklanır |
+| Monorepo | 422 "…henüz desteklenmiyor." |
+| Çok fazla istek | 429 "Bir dakika sonra tekrar deneyin." |
+| Aynı anda 2 analiz sürüyor | 503 "Sunucu şu an meşgul…" |
+| GitHub cevap vermiyor / geç kalıyor | 502 / 504 |
+| npm cevap vermiyor | Rapor yine gelir, boyutlar "bilinmiyor" görünür |
+
+### UC-03 Paket kararını ve kanıtını gör
 
 | | |
 |---|---|
-| **Aktör** | Kullanıcı |
-| **Ön koşul** | Bir proje seçili |
-| **Ana akış** | 1. Farklı günlük kullanıcı sayısı ve ölçek girer, isterse teknoloji işaretlerini değiştirir. 2. **Run what-if**'e basar. 3. Sistem aynı puanlamayı bu değerlerle yapar. 4. Sonucu gösterir. |
-| **Son koşul** | **Hiçbir şey kaydedilmez.** Proje ve geçmiş aynı kalır |
-
-### UC-11 Teknoloji kataloğunu yönet
-
-| | |
-|---|---|
-| **Aktör** | Admin |
-| **Ana akış** | Teknoloji ekler, düzenler ya da pasife alır: ad, kategori, ağırlık (1–10), açıklama, uygun kullanım, riskler, alternatifler, doküman linki |
-| **Kural** | Silme kalıcı değildir, kayıt pasife alınır ve seçim listesinden kalkar |
-| **Son koşul** | Sonraki analizler yeni ağırlığı kullanır, geçmiş puanlar değişmez |
+| **Ön koşul** | UC-01 tamamlandı |
+| **Ana akış** | 1. Listeden, grafikteki noktadan ya da "Önce bunlara bakın" kutusundan pakete gelir. 2. Karar, gerekçe ve varsa yerine yazılacak kodu görür. 3. Dosya adı ve satır numarasıyla kanıtı okur (en fazla 10 satır, çevresiyle birlikte). |
+| **Alternatif** | Paket kodda hiç geçmiyorsa "Kodda kanıt satırı yok" yazar |
 
 ### Diğer use case'ler
 
-| Kod | Özet | Önemli kural |
-|---|---|---|
-| UC-01 | E-posta ve en az 6 karakterli şifreyle kayıt, ardından otomatik giriş | E-posta tekil |
-| UC-02 | Giriş bir gün geçerlidir | Oturum, JavaScript'in okuyamadığı bir çerezde durur |
-| UC-03 | Proje oluştur, düzenle, onaylayarak sil | Silinen projenin analizleri de silinir |
-| UC-04 | Katalogdan çoklu seçim | Her kayıt önceki seçimin tamamının yerine geçer |
-| UC-06 | Önceki analizler, yeniden eskiye | Yalnızca proje sahibi görür |
-| UC-08 | Seçili projeyi bir diğeriyle kıyasla | İki proje de aynı kullanıcının olmalı |
-| UC-09 | Yazdırılabilir rapor penceresi | O oturumda analiz yapılmış olmalı |
-| UC-10 | Teknoloji açıklamaları | Yalnızca aktif teknolojiler |
+| Kod | Özet |
+|---|---|
+| UC-02 | Dört özet kutusu, ağırlık–kullanım grafiği, en fazla 4 öneri ve maliyet tablosu |
+| UC-04 | Karara göre filtre, ada göre arama |
+| UC-05 | Giriş ekranındaki 5 hazır depodan biriyle tek tıkla analiz |
+| UC-06 | Bu tarayıcıdaki son 5 analizden birini yeniden çalıştırma |
+| UC-07 | Karar kuralları ve 20 paketlik liste, analiz yapmadan okunur |
 
 ---
 
@@ -199,27 +194,23 @@ flowchart LR
 
 | Kod | Gereksinim | UC | Durum |
 |---|---|---|---|
-| FR-01 | E-posta ve şifreyle kayıt olunur, aynı e-posta ikinci kez kabul edilmez | 01 | ✅ |
-| FR-02 | Giriş ve çıkış yapılır | 02 | ✅ |
-| FR-03 | Admin yetkisi, e-postanın sahibi doğrulanmadan verilmez | 02 | ⚠️ `ADMIN_EMAIL` adresiyle ilk kayıt olan kişi admin olur. Örnek ayardaki `admin@example.com` değiştirilmezse bunu herkes yapabilir |
-| FR-04 | Kullanıcı kendi projelerini oluşturur, listeler, düzenler, siler | 03 | ✅ |
-| FR-05 | Kullanıcı başkasının projesine erişemez | 03 | ✅ |
-| FR-06 | "Public" seçeneği ya çalışır ya da kaldırılır | 03 | ⚠️ Seçilebiliyor ama etkisi yok |
-| FR-07 | Projeye katalogdan teknoloji atanır | 04 | ✅ |
-| FR-08 | Pasife alınan teknoloji, onu kullanan projeden habersizce silinmez | 04, 11 | ⚠️ Listede görünmediği için sonraki "Analyze" onu projeden siler |
-| FR-09 | Puan, uyarı, öneri ve rozet üretilir, geçmişe yazılır | 05 | ✅ |
-| FR-10 | Puan, değerlendirme metni ve rozet **birbiriyle tutarlıdır** | 05 | ⚠️ Çelişebiliyor, bkz. [Bölüm 11](#çelişkiler) |
-| FR-11 | Ekrandaki "Necessary complexity" hesaplanan değerdir | 05 | ⚠️ Gerçek değer 0 iken seçilen stack'in puanını gösteriyor |
-| FR-12 | Geçmişte her analizin açıklaması görünür | 06 | ⚠️ Kaydedilmiyor, hep "No explanation saved for this run." yazıyor |
-| FR-13 | What-if hiçbir şeyi kaydetmez | 07 | ✅ |
-| FR-14 | What-if geçersiz girdiyi reddeder | 07 | ⚠️ `scale: "Galaxy"`, `daily_users: -5` kabul edildi |
-| FR-15 | Aynı kullanıcının iki projesi karşılaştırılır | 08 | ✅ |
-| FR-16 | Analiz raporu yazdırılır / PDF kaydedilir | 09 | ✅ |
-| FR-17 | Kullanıcı ve admin bilgi bankasını okur | 10 | ✅ |
-| FR-18 | Admin teknoloji ekler, düzenler, pasife alır | 11 | ✅ |
-| FR-19 | Kategori sabit listeden seçilir | 11 | ⚠️ Serbest metin. "Blockchain" gibi tanınmayan bir kategori, ağırlığı 10 olsa bile **0 puan** sayılır |
-| FR-20 | Aynı ad ve kategoriyle ikinci teknoloji eklenemez | 11 | ⚠️ Eklenebiliyor |
-| FR-21 | Ziyaretçi kayıt olmadan, örnek projeler içeren ve admin yetkisi olmayan bir demo hesabıyla uygulamayı dener | 02 | 🆕 |
+| FR-01 | GitHub depo linki kabul edilir, diğer adresler reddedilir | 01 | ✅ |
+| FR-02 | `…/tree/dal/klasör` linkiyle yalnızca o klasör incelenir | 01 | ✅ |
+| FR-03 | Adında `/` olan branch'ler doğru okunur | 01 | ⚠️ `tree/feature/x` linki, `feature` branch'inin `x` klasörü sanılıyor |
+| FR-04 | `import`, `require`, dinamik `import()` ve yeniden dışa aktarma bulunur | 01 | ✅ |
+| FR-05 | Her pakete *Çıkarılabilir*, *İncele* ya da *Gerekli* kararı verilir | 01, 03 | ✅ |
+| FR-06 | Şüphe varsa *Çıkarılabilir* denmez (okunamayan dosya, `scripts` içinde kullanım, eski Node sürümü) | 01 | ✅ |
+| FR-07 | Her karar gerekçesiyle ve kod satırlarıyla gösterilir | 03 | ✅ |
+| FR-08 | Paket başına ve toplamda paket sayısı ile boyut tahmin edilir, eksik veri `+` ile işaretlenir | 02 | ✅ |
+| FR-09 | "Önce bunlara bakın" yalnızca gerçekten önemli paketleri öne çıkarır | 02 | ⚠️ `expressjs/morgan`'da "basic-auth: **0,0 MB**, 1 yerde" uyarısı çıkıyor. Kural yalnızca orana bakıyor, en düşük boyut şartı yok |
+| FR-10 | Liste karara göre filtrelenir, ada göre aranır | 04 | ✅ |
+| FR-11 | Hazır örnekler tek tıkla çalışır | 05 | ✅ |
+| FR-12 | Örneklerden en az biri *Çıkarılabilir* sonucu gösterir | 05 | ⚠️ Beş örneğin **hiçbiri** göstermiyor. Ürünün en güçlü özelliği ilk denemede görünmüyor |
+| FR-13 | Son 5 analiz tarayıcıda hatırlanır | 06 | ✅ |
+| FR-14 | Kurallar analizden önce okunabilir | 07 | ✅ |
+| FR-15 | Okunamayan dosyalar ve incelenmeyen `package.json`'lar raporda belirtilir | 01 | ✅ |
+| FR-16 | Kodda kullanılan ama `package.json`'da olmayan paketler bildirilir | 03 | 🆕 v1'in arka ucunda `zod` tam bu durumda, rapor sessiz kalıyor |
+| FR-17 | Rapor linkle paylaşılır (`/?repo=sahip/depo`) | 01 | 🆕 Veritabanı gerektirmez, link açılınca analiz yeniden çalışır |
 
 ---
 
@@ -227,359 +218,276 @@ flowchart LR
 
 | Kod | Gereksinim | Durum |
 |---|---|---|
-| NFR-01 Güvenlik | Şifreler hash'lenerek saklanır (bcrypt), SQL sorguları parametrelidir | ✅ |
-| NFR-02 Güvenlik | Oturum çerezi HttpOnly, SameSite=Lax, production'da Secure | ✅ |
-| NFR-03 Güvenlik | Giriş denemeleri sınırlandırılır | 🆕 Sınır yok |
-| NFR-04 Güvenlik | Hata cevapları iç detay sızdırmaz | ⚠️ Bozuk JSON gönderilince, `NODE_ENV=production` değilse sunucu dosya yolları görünüyor |
-| NFR-05 Güvenlik | Production'da veritabanı sertifikası doğrulanır | ⚠️ Doğrulama kapalı |
-| NFR-06 Güvenlik | Teşhis adresleri herkese açık değildir | ⚠️ `/db-test` girişsiz erişilebilir |
-| NFR-07 Kurulum | README izlenince temiz bir bilgisayarda çalışır | ⚠️ Çalışmıyor, aşağıya bak |
-| NFR-08 Test | Testler veritabanı istemez ve gerçek `.env` dosyasına dokunmaz | ⚠️ İkisi de ihlal ediliyor |
-| NFR-09 Doğruluk | Aynı girdi her zaman aynı puanı verir | ✅ |
-| NFR-10 Hata yönetimi | Geçersiz ID 400 döner, tüm hatalar JSON'dur | ⚠️ `/projects/abc` 500 dönüyor, bozuk JSON'a HTML dönüyor |
-| NFR-11 Performans | 100 eşzamanlı kullanıcıda analiz 500 ms altında biter | 🆕 Önerilen hedef, ölçülmedi |
-| NFR-12 Erişilebilirlik | Temel akışlar klavyeyle kullanılabilir (WCAG 2.1 AA) | 🆕 Önerilen hedef, denetlenmedi |
-| NFR-13 Sunum | README; projenin amacını, ekran görüntüsünü ve canlı demo linkini ilk ekranda gösterir | 🆕 |
-| NFR-14 Sunum | Testler her push'ta otomatik çalışır (CI) | 🆕 |
-
-**README neden çalışmıyor?** Kurulumu adım adım denedik:
-
-1. `npm ci` hata veriyor: kilit dosyası (`package-lock.json`) `.gitignore`'da.
-2. `npm install` sonrası sunucu açılmıyor: `zod` paketi kullanılıyor ama `package.json`'da yok.
-3. README `DATABASE_URL` istiyor, kod `DB_USER`, `DB_HOST`, `DB_NAME`, `DB_PASSWORD`, `DB_PORT` okuyor.
-4. README'deki `init.sql` yok. Doğru sıra: `tables.sql` → `populate_data.sql` → `migration_roles_and_technology_metadata.sql`. Sonuncusu atlanırsa bilgi bankası boş kalır.
-
-**Testler:** `npm test` başarısız. Puanlama testleri veritabanına bağlanmaya çalışıyor, ayar testleri de aynı anda gerçek `.env` dosyasını değiştiriyor. Dosyalar ayrı ayrı çalıştırılınca 8 puanlama testi (veritabanı açıkken) ve 3 ayar testi geçiyor.
+| NFR-01 Güvenlik | Depodaki kod çalıştırılmaz, diske yazılmaz | ✅ |
+| NFR-02 Güvenlik | Sunucu yalnızca GitHub ve npm'e istek atar, kullanıcının verdiği başka adrese gitmez | ✅ |
+| NFR-03 Güvenlik | Arşiv, dosya ve süre sınırları vardır | ✅ |
+| NFR-04 Güvenlik | Depodan gelen metin sayfada kod olarak çalışamaz (metin olarak yazılır, CSP başlığı var) | ✅ |
+| NFR-05 Güvenlik | İstek sınırı **ziyaretçi başına** çalışır, ayrıca toplam sınır vardır | ✅ Render için `TRUST_PROXY=1` ayarlı. Yayından sonra iki farklı ağdan denenmeli |
+| NFR-06 Doğruluk | Yanlış *Çıkarılabilir* kararı, kaçırılmış bir öneriden daha kötüdür. Kurallar temkinli yazılır | ✅ Kurallar böyle kurulmuş, gerçek depolarda ölçülmedi |
+| NFR-07 Performans | Orta boy bir depo 5 saniyeden kısa sürede raporlanır | ✅ Tek deneme: `expressjs/express` 1,0 sn. Hedef değer öneridir |
+| NFR-08 Dayanıklılık | npm cevap vermezse kararlar yine gösterilir | ✅ npm kapalıymış gibi denendi |
+| NFR-09 Test | Birim ve API testleri geçer | ✅ 45 / 45 |
+| NFR-10 Test | Testler otomatik çalışır | ✅ Render her yayından önce çalıştıracak şekilde ayarlı. Pull request için ayrı CI yok |
+| NFR-11 Kurulum | `npm install && npm start` yeterlidir | ✅ Node.js 22+ gerekir |
+| NFR-12 Yayın | Herkese açık canlı adres vardır | ⚠️ `render.yaml` hazır, depoda canlı adres yazmıyor |
+| NFR-13 Erişilebilirlik | Klavye ve ekran okuyucuyla kullanılabilir (WCAG 2.1 AA) | Grafik noktaları klavyeyle açılıyor, durumlar duyuruluyor. Tam denetim yapılmadı |
+| NFR-14 Görünüm | Etiketler 1280 px ekranda kesilmez | ⚠️ Bağımlılıklar tablosunda "Gerekli" etiketinin sağ kenarı kesiliyor |
 
 ---
 
 ## 8. Mimari
 
-Tek sunuculu, katmanlı bir monolit. Bu ölçek için doğru seçim, değiştirilmesi önerilmiyor.
+Tek bir Node.js sunucusu. Kalıcı durum tutmaz: sunucu yeniden başlarsa yalnızca istek sayaçları ve npm önbelleği sıfırlanır.
 
 ```mermaid
 flowchart TB
     subgraph B["Tarayıcı"]
         FE["Tek sayfalık arayüz<br/>index.html · app.js · styles.css"]
+        LS[("localStorage<br/>son 5 analiz")]
     end
 
-    subgraph N["Node.js / Express sunucusu (port 3001)"]
-        ST["Statik dosyalar"]
-        SW["Swagger UI<br/>/api-docs · /openapi.json"]
-        MW["Kimlik ve admin kontrolü<br/>authMiddleware"]
-        RT["Routes"]
-        CT["Controllers + validators<br/>istek, doğrulama, cevap"]
-        subgraph SV["Services"]
-            AS["authService"]
-            PS["projectService"]
-            TS["technologyService"]
-            AN["analysisService"]
-            SC["scoringService<br/>puan kuralları"]
-            EX["aiExplanationService<br/>metin şablonu"]
-        end
+    subgraph N["Node.js 22 / Express 5 (port 3002)"]
+        APP["app.js<br/>adresler, istek sınırı, hata cevapları"]
+        FR["fetchRepo.js<br/>link kontrolü, indirme, arşiv okuma"]
+        AN["analyze.js<br/>raporu birleştirir"]
+        SC["scanImports.js<br/>kodda paket kullanımını bulur"]
+        RU["rules.js<br/>karar verir"]
+        RE["replacements.js<br/>20 paketlik kural listesi"]
+        ME["measure.js<br/>boyut ve paket sayısı"]
+        IN["insights.js<br/>öne çıkan öneriler"]
     end
 
-    DB[("PostgreSQL")]
+    GH["GitHub<br/>codeload.github.com"]
+    NP["npm<br/>registry.npmjs.org"]
 
-    FE -->|"sayfa yükleme"| ST
-    FE -->|"JSON + çerez"| RT
-    RT --> MW --> CT
-    CT --> AS & PS & TS & AN
+    FE -->|"POST /api/reports<br/>GET /api/rules"| APP
+    FE --- LS
+    APP --> FR
+    APP --> AN
+    APP --> ME
+    APP --> IN
     AN --> SC
-    AN --> EX
-    PS --> TS
-    AS & PS & TS & AN -->|"SQL"| DB
+    AN --> RU
+    RU --> RE
+    FR -->|"tar.gz"| GH
+    ME -->|"paket bilgisi"| NP
 ```
-
-Kayıt, giriş ve çıkış adresleri kimlik kontrolünden geçmez. `scoringService` veritabanı bilmeyen saf fonksiyonlardan oluşur, bu yüzden kolay test edilir ve değiştirilir.
 
 | Katman | Teknoloji |
 |---|---|
-| Arayüz | HTML, CSS, vanilla JavaScript |
-| Sunucu | Node.js 20+, Express 5 |
-| Kimlik | JWT (1 gün), bcrypt |
-| Veritabanı | PostgreSQL, `pg` ile doğrudan SQL (ORM yok) |
-| Yayın ortamı | Tanımlı değil: Dockerfile, CI ya da deploy ayarı yok |
+| Arayüz | HTML, CSS, vanilla JavaScript, SVG grafik |
+| Sunucu | Node.js 22+, Express 5 |
+| Kod okuma | `@babel/parser` |
+| Arşiv / sürüm | `tar`, `semver` |
+| Test | Node'un kendi test aracı |
+| Yayın | Render ücretsiz web servisi (`render.yaml`). Boştayken uyur, ilk açılış yaklaşık bir dakika sürebilir |
 
-### API özeti
+Yalnızca 4 bağımlılığı var. Gereksiz paket arayan bir araç için bu tutarlı bir tercih.
 
-| Alan | Adresler | Yetki |
+### API
+
+| Adres | Girdi | Çıktı |
 |---|---|---|
-| Hesap | `POST /auth/register`, `/auth/login`, `/auth/logout` | Herkes |
-| Proje | `GET, POST /projects` · `GET, PUT, DELETE /projects/:id` · `GET, POST /projects/:id/technologies` | Giriş |
-| Katalog | `GET /technologies`, `/technologies/:id`, `/knowledge/technologies` | Giriş |
-| Analiz | `POST /analysis/:id` · `GET /analysis/:id/dashboard`, `/analysis/:id/history` · `POST /analysis/:id/what-if` · `GET /analysis/compare` | Giriş |
-| Yönetim | `GET, POST /admin/technologies` · `PUT, DELETE /admin/technologies/:id` | Admin |
-| Sistem | `GET /health`, `/db-test`, `/openapi.json`, `/api-docs` | Herkes |
+| `POST /api/reports` | `{ "url": "https://github.com/sahip/depo" }` | Rapor ([Bölüm 9](#9-veri-modeli-veritabanı-var-mı)) ya da `{ "error": { "code", "message" } }` |
+| `GET /api/rules` | Yok | Birebir ve benzer paket listeleri |
+| `GET /healthz` | Yok | `ok` (yayın ortamının sağlık kontrolü) |
 
 ---
 
-## 9. Veritabanı
+## 9. Veri modeli (veritabanı var mı?)
 
-7 tablo var. Eski `sql_scripts/mermaid-diagram.png` güncel değil: `role` alanı ve teknoloji açıklama alanları orada yok.
+**Veritabanı yok ve v2'nin mevcut kapsamı için gerekmiyor.** Rapor istek geldiğinde hesaplanır, cevap olarak gönderilir ve unutulur. Aynı linkle her zaman yeniden üretilebilir.
+
+Aşağıdaki şema tablo değil, API'nin döndürdüğü raporun yapısıdır.
 
 ```mermaid
-erDiagram
-    USERS ||--o{ PROJECTS : "sahibidir"
-    PROJECTS ||--o{ PROJECT_TECHNOLOGIES : "kullanır"
-    TECHNOLOGIES ||--o{ PROJECT_TECHNOLOGIES : "seçilir"
-    PROJECTS ||--o{ ANALYSIS_RESULTS : "analiz edilir"
-    ANALYSIS_RESULTS ||--o{ ANALYSIS_FLAGS : "uyarı içerir"
-    ANALYSIS_RESULTS ||--o{ RECOMMENDATIONS : "öneri içerir"
+classDiagram
+    direction LR
+    class Rapor {
+        repo : metin
+        unparsed : dosya listesi
+        skippedPackages : dosya listesi
+    }
+    class Paket {
+        name : metin
+        version : metin
+        verdict : removable, review, required
+        reason : metin
+        files : sayı
+        uses : sayı
+        fileList : en fazla 30
+    }
+    class Kanit {
+        file : metin
+        line : sayı
+        code : metin
+        context : çevredeki satırlar
+    }
+    class Alternatif {
+        text : metin
+        minNode : sürüm
+        partial : evet, hayır
+    }
+    class Agirlik {
+        packages : sayı
+        bytes : sayı
+        complete : evet, hayır
+    }
+    class Istatistik {
+        files : sayı
+        devDependencies : sayı
+        node : sürüm
+    }
+    class Oneri {
+        name : metin
+        kind : metin
+        title : metin
+        text : metin
+    }
 
-    USERS {
-        int id PK
-        varchar email UK
-        varchar password_hash
-        varchar role "user | admin"
-        timestamptz created_at
-    }
-    PROJECTS {
-        int id PK
-        int user_id FK
-        text name
-        int daily_users "0 veya üstü"
-        varchar scale "Personal | Startup | Enterprise"
-        varchar visibility "private | public"
-        timestamptz created_at
-    }
-    TECHNOLOGIES {
-        int id PK
-        varchar name
-        varchar category
-        int complexity_weight "1-10"
-        text description
-        text best_for
-        text risk_notes
-        text alternatives
-        text docs_url
-        boolean is_active
-    }
-    PROJECT_TECHNOLOGIES {
-        int id PK
-        int project_id FK
-        int technology_id FK
-    }
-    ANALYSIS_RESULTS {
-        int id PK
-        int project_id FK
-        int total_score
-        int frontend_score
-        int backend_score
-        int infrastructure_score
-        text evaluation
-        timestamptz created_at
-    }
-    ANALYSIS_FLAGS {
-        int id PK
-        int analysis_id FK
-        varchar flag_name
-        varchar severity "LOW | MEDIUM | HIGH"
-    }
-    RECOMMENDATIONS {
-        int id PK
-        int analysis_id FK
-        text recommendation_text
-    }
+    Rapor "1" *-- "0..*" Paket : items
+    Rapor "1" *-- "1" Istatistik : stats
+    Rapor "1" *-- "1" Agirlik : totals
+    Rapor "1" *-- "0..4" Oneri : insights
+    Paket "1" *-- "0..10" Kanit : evidence
+    Paket "1" *-- "0..1" Alternatif : replacement
+    Paket "1" *-- "0..1" Agirlik : weight
 ```
 
-**Kurallar**
+**Nerede ne saklanıyor?**
 
-- Bir proje aynı teknolojiyi iki kez içeremez (`project_id` + `technology_id` tekil).
-- Kullanıcı silinirse projeleri, proje silinirse analizleri, analiz silinirse uyarı ve önerileri de silinir.
-- Başlangıç kataloğunda 35 teknoloji var. JavaScript ve TypeScript hem "Frontend" hem "Language" altında ayrı kayıt, ikisi birden seçilirse iki kez puanlanır.
+| Yer | Ne | Ne kadar? |
+|---|---|---|
+| Tarayıcı (`localStorage`) | Son 5 linkin adresi ve kısa özeti | Kullanıcı silene kadar |
+| Sunucu belleği | IP başına istek zamanları | Yaklaşık 1 dakika, sonra bir sonraki istekte temizlenir |
+| Sunucu belleği | npm paket bilgisi önbelleği, en fazla 1.000 paket | 1 saat |
+| Disk | Hiçbir şey | |
 
-**Eksikler**
-
-| Eksik | Sonucu |
-|---|---|
-| Analizde o anki teknoloji listesi, ölçek ve kullanıcı sayısı saklanmıyor | Eski bir puanın **neden** öyle çıktığı sonradan görülemez |
-| Ceza ve eksiklik puanları ile açıklama metni saklanmıyor | Geçmişte yalnızca toplam puan var, FR-12 bu yüzden eksik |
-| `technologies` için ad + kategori tekilliği yok | Tohum verisi iki kez yüklenirse her şey çoğalır |
-| Sık sorgulanan yabancı anahtarlarda indeks yok (`projects.user_id`, `analysis_results.project_id`) | Şimdi sorun değil, veri büyüyünce yavaşlar |
+**Ne zaman veritabanı gerekir?** Yalnızca zaman içindeki değişimi göstermek, kullanıcı hesabı ya da herkese açık istatistik istenirse. Bunlar kapsam dışında.
 
 ---
 
 ## 10. Sequence diyagramları
 
-### 10.1 Giriş
+### 10.1 Analiz (başarılı)
 
 ```mermaid
 sequenceDiagram
-    actor K as Kullanıcı
+    actor Z as Ziyaretçi
     participant F as Arayüz
-    participant A as API
-    participant D as PostgreSQL
+    participant A as Sunucu (app.js)
+    participant G as GitHub
+    participant K as Kod analizi
+    participant N as npm
 
-    K->>F: E-posta ve şifre girer
-    F->>A: POST /auth/login
-    A->>A: Biçim kontrolü
-    A->>D: Kullanıcıyı e-postayla bul
-    D-->>A: Kayıt ve şifre hash'i
-    A->>A: Şifreyi karşılaştır (bcrypt)
-    alt Bilgiler yanlış
-        A-->>F: 401 Invalid email or password
-        F-->>K: Hata mesajı
-    else Bilgiler doğru
-        opt E-posta ADMIN_EMAIL ile aynı ve rol farklı
-            A->>D: Rolü admin yap
+    Z->>F: Linki yapıştırır, Analiz et
+    F->>A: POST /api/reports
+    A->>A: İstek sınırı ve link kontrolü
+    A->>G: Depo arşivini iste
+    G-->>A: tar.gz
+    A->>A: Bellekte aç, JS/TS ve package.json'ları al
+    A->>K: Dosyalar
+    K->>K: Paket kullanımlarını bul
+    K->>K: Her pakete karar ver
+    K-->>A: Kararlar ve kanıtlar
+    loop Her paket ve alt bağımlılığı (aynı anda en fazla 8)
+        opt Önbellekte yok
+            A->>N: Paket bilgisi
+            N-->>A: Sürüm, boyut, bağımlılıklar
         end
-        A-->>F: 200 + HttpOnly çerez (1 gün)
-        F-->>K: Çalışma alanı açılır
     end
+    A->>A: Toplamları ve önerileri hesapla
+    A-->>F: 200 rapor
+    F->>F: Özeti localStorage'a yaz
+    F-->>Z: Genel bakış
 ```
 
-### 10.2 Analiz
+### 10.2 Hata ve eksik veri
 
 ```mermaid
 sequenceDiagram
-    actor K as Kullanıcı
+    actor Z as Ziyaretçi
     participant F as Arayüz
-    participant N as API (servisler)
-    participant P as scoringService
-    participant D as PostgreSQL
+    participant A as Sunucu
+    participant G as GitHub
+    participant N as npm
 
-    K->>F: Teknolojileri işaretler, Analyze'a basar
-    F->>N: POST /projects/:id/technologies
-    N->>D: Eski seçimi sil, yenisini yaz
-    N-->>F: 200
-    F->>N: POST /analysis/:id
-    N->>D: Proje bu kullanıcının mı?
-    alt Değil ya da yok
-        N-->>F: 404
-    else Evet
-        N->>D: Projenin teknolojilerini getir
-        N->>P: Puan, metin, uyarı, öneri, rozet
-        P-->>N: Sonuç
-        Note over N,D: Tek transaction
-        N->>D: Analizi, uyarıları ve önerileri yaz
-        N-->>F: 201 sonuç
-        F->>N: GET dashboard ve history
-        N-->>F: Zaman çizelgesi, öneriler, geçmiş
-        F-->>K: Grafikler ve açıklama
+    Z->>F: Link
+    F->>A: POST /api/reports
+    alt Dakikada 10 istek aşıldı
+        A-->>F: 429
+    else Link geçersiz
+        A-->>F: 400
+    else Aynı anda 2 analiz sürüyor
+        A-->>F: 503
+    else Link geçerli
+        A->>G: Arşiv iste
+        alt Depo yok ya da özel
+            G-->>A: 404
+            A-->>F: 404
+        else Depo çok büyük
+            A->>A: İndirmeyi kes
+            A-->>F: 413
+        else Depo okundu, npm cevap vermiyor
+            A->>N: Paket bilgisi
+            N--xA: Hata ya da zaman aşımı
+            A-->>F: 200, boyutlar boş
+        end
     end
-```
-
-Sade kalması için kimlik kontrolü ve controller adımları çizilmedi.
-
-### 10.3 What-if
-
-```mermaid
-sequenceDiagram
-    actor K as Kullanıcı
-    participant F as Arayüz
-    participant N as analysisService
-    participant P as scoringService
-    participant D as PostgreSQL
-
-    K->>F: Yeni ölçek ve kullanıcı sayısı
-    F->>N: POST /analysis/:id/what-if
-    N->>D: Projeyi ve teknolojileri oku
-    N->>N: Projenin geçici kopyasını değiştir
-    N->>P: Aynı puanlama
-    P-->>N: Sonuç
-    N-->>F: 200 (veritabanına yazma yok)
-    F-->>K: Varsayımsal sonuç
+    F-->>Z: Türkçe hata mesajı ya da rapor
 ```
 
 ---
 
-## 11. Puanlama nasıl çalışıyor?
+## 11. Karar nasıl veriliyor?
 
-Kaynak: `backend/src/services/scoringService.js`
+Kaynak: `depo-analizi/src/rules.js` ve `replacements.js`. Kurallar sırayla denenir, **ilk uyan** geçerlidir.
 
 ```mermaid
-flowchart LR
-    T["Seçilen teknolojiler"] --> S["Stack puanı<br/>ağırlıkların toplamı"]
-    P["Ölçek + günlük kullanıcı"] --> G["Gerekli karmaşıklık"]
-    P --> C["Ceza puanı"]
-    T --> C
-    S --> E["Eksiklik puanı<br/>gerekli − stack, en az 0"]
-    G --> E
-    S --> TO["TOPLAM =<br/>stack + ceza + eksiklik"]
-    C --> TO
-    E --> TO
-    TO --> R["Değerlendirme, uyarı, rozet"]
+flowchart TB
+    S["package.json'daki paket"] --> Q1{"Kodda ya da scripts'te<br/>kullanılıyor mu?"}
+    Q1 -->|Hayır| R1["🟡 İncele<br/>kullanım bulunamadı"]
+    Q1 -->|Evet| Q2{"Tüm kullanımların Node'da<br/>birebir karşılığı var mı?"}
+    Q2 -->|Evet| R2["🟢 Çıkarılabilir"]
+    Q2 -->|Hayır| Q3{"Benzeri olan<br/>bir paket mi?"}
+    Q3 -->|Evet| R3["🟡 İncele<br/>farkı yazılır"]
+    Q3 -->|Hayır| Q4{"Tek öğe, tek yerde mi<br/>kullanılıyor?"}
+    Q4 -->|Evet| R4["🟡 İncele<br/>kendin yazabilir misin?"]
+    Q4 -->|Hayır| R5["⚪ Gerekli"]
 ```
 
-**1. Stack puanı.** Her teknolojinin 1–10 arası ağırlığı toplanır. Örnek: SQLite 2, React 6, AWS 9, Kubernetes 10.
+**2. adım bilerek zordur.** Paket listede olsa bile şunlardan biri varsa *Çıkarılabilir* denmez:
 
-| Alan | Kategoriler |
+- Paketin yalnızca bir kısmı ya da farklı bir biçimi kullanılıyor (`uuid`'in `v1`'i gibi)
+- Okunamayan bir dosyada adı geçiyor
+- `scripts` içinde kullanılıyor
+- Projenin desteklediği en düşük Node sürümü, karşılığı içermiyor
+
+| Birebir karşılığı olanlar (10) | Benzeri olanlar (10) |
 |---|---|
-| Frontend | Frontend, Mobile |
-| Backend | Backend, Language, Database, Cache |
-| Infrastructure | DevOps, Cloud |
+| `uuid`, `node-fetch`, `mkdirp`, `rimraf`, `isarray`, `object-assign`, `has`, `hasown`, `strip-ansi`, `abort-controller` | `axios`, `request`, `dotenv`, `nodemon`, `chalk`, `glob`, `moment`, `lodash.isequal`, `left-pad`, `body-parser` |
 
-**2. Gerekli karmaşıklık.** Personal 0, Startup 12, Enterprise 25. Günlük kullanıcı 1.000 ve üstüyse +6, 10.000 ve üstüyse +12.
+**Kuralların zayıf yanları**
 
-**3. Ceza puanı**
-
-| Koşul | Ceza |
+| Durum | Sonuç |
 |---|---|
-| Personal ve 6'dan fazla teknoloji | +5 |
-| Startup ve en az bir teknoloji | +4 |
-| 100'den az kullanıcı varken Kubernetes, AWS, GCP, Azure ya da Redis | Her biri için +4 |
-| Altyapı puanı, frontend + backend toplamından büyük | +6 |
-
-**4. Değerlendirme.** Yukarıdan aşağı ilk uyan satır geçerlidir.
-
-| Koşul | Sonuç |
-|---|---|
-| Eksiklik ≥ 20 | Underengineered for the project scale |
-| Eksiklik ≥ 10 | Possibly underengineered |
-| Toplam ≥ 55 | Highly overengineered |
-| Toplam ≥ 35 | Possibly overengineered |
-| Toplam ≥ 20 | Moderately complex but acceptable |
-| Diğer | Reasonable stack |
-
-**5. Uyarılar**
-
-| Uyarı | Önem | Ne zaman? |
-|---|---|---|
-| `MICROSERVICE_DELUSION` | HIGH | Personal ve altyapı ≥ 10 |
-| `PREMATURE_OPTIMIZATION` | HIGH | 100'den az kullanıcı ve ağır altyapı aracı |
-| `INFRASTRUCTURE_OVERLOAD` | HIGH | Personal ve en az 2 altyapı aracı |
-| `CONTEXT_MISMATCH` | HIGH | Ceza ≥ 10 |
-| `UNDERENGINEERED_FOR_SCALE` | HIGH | Eksiklik ≥ 20 |
-| `THIN_STACK_FOR_SCALE` | MEDIUM | Eksiklik 10–19 |
-| `RESUME_DRIVEN_DEVELOPMENT` | MEDIUM | 8'den fazla teknoloji |
-| `FRONTEND_FRAMEWORK_OVERLOAD` | MEDIUM | En az 3 frontend / mobil teknoloji |
-| `CLOUD_OVERKILL` | LOW | Altyapı, frontend + backend toplamından büyük |
-
-### Çelişkiler
-
-Kurallar gerçek kodla çalıştırıldı. **Bu, projedeki en önemli sorun**, çünkü puan ürünün kendisi.
-
-**Örnek: Enterprise, günde 10.000 kullanıcı, React + Node.js + Express + PostgreSQL + Docker + AWS.** Gerekli karmaşıklık 37, stack 36. Neredeyse tam isabet, ama sistem üç farklı şey söylüyor:
-
-| Sonucun geldiği yer | Dediği |
-|---|---|
-| Değerlendirme metni | **Possibly overengineered** |
-| Yön bilgisi | **underengineering** |
-| Rozet | **Balanced** |
-
-| # | Sorun | Neden? |
-|---|---|---|
-| P1 | Enterprise + 10.000 kullanıcıda "Reasonable" ya da "acceptable" sonucu almak **imkânsız** | Gereken puan 37, "Possibly overengineered" sınırı 35. Sınırlar sabit, projenin ihtiyacına göre değişmiyor |
-| P2 | Eksiklik de fazlalık da toplamı artırıyor. Bu projede hiç teknoloji seçmemek ile 37 puanlık uygun bir stack aynı puanı (37) alıyor | İki zıt sorun tek sayıda toplanıyor |
-| P3 | Her Startup projesi, tek bir teknoloji seçse bile +4 ceza alıyor | `technologies.length` koşulunda sınır yok, muhtemelen unutulmuş |
-| P4 | 1 milyon kullanıcılı Personal proje yalnızca JavaScript ile "Reasonable stack" alıyor | Kullanıcı sayısı en fazla 12 puan ekliyor, eksiklik 8'de kalıyor |
-
-**Önerilen düzeltme:** Tek toplam yerine *stack ile ihtiyaç arasındaki farka* bakmak. Fark sıfıra yakınsa "yerinde", çok pozitifse "fazla", çok negatifse "az". Metin, rozet ve risk seviyesi aynı farktan türetilirse çelişki kalmaz.
+| *Gerekli*, "kesinlikle gerekli" demek değildir | Listede olmayan ve birden çok yerde kullanılan her paket *Gerekli* çıkar. "Çıkarmak için kanıt yok" anlamına gelir |
+| Paket yalnızca testlerde kullanılıyor | *Gerekli* çıkar. Aslında `devDependencies`'e taşınması gerekir |
+| Paket yalnızca ayar dosyasında metin olarak geçiyor (`tailwindcss` gibi) | "Kullanım bulunamadı" ile *İncele* çıkar |
+| `nodemon` kuralı var ama `devDependencies` incelenmiyor | Çoğu projede bu kural hiç çalışmaz |
 
 ---
 
 ## 12. Karar bekleyen konular
 
-**Verilen karar:** K2, projenin amacı **portfolyo** (23 Aralık 2026).
+**Verilen kararlar:** Ürün v2, v1 arşiv. Amaç portfolyo (23 Aralık 2026).
 
 | Kod | Soru | Önerim | Neyi değiştirir? |
 |---|---|---|---|
-| **K1** | Bu depo hatırladığın legacy sürüm mü, yoksa başka bir kopya daha mı var? | Başka kopya yoksa bunu temel al | Varsa iki sürümü karşılaştırıp kapsamı ona göre güncelleriz |
-| **K3** | Puanlama yeniden tasarlansın mı? | Evet, fark temelli model | Eski puanlar yenileriyle kıyaslanamaz |
-| **K4** | "Public" seçeneği ne olsun? | v1'de kaldır | Tutulursa paylaşım sayfası gerekir |
-| **K5** | "AI explanation" ne olsun? | Adını "Özet" yap, model bağlama | Bağlanırsa API anahtarı, maliyet ve gizlilik gündeme gelir |
-| **K6** | Arayüz dili? | Şimdilik İngilizce kalsın | Türkçe istenirse tüm metinler ve öneri kuralları çevrilir |
+| **K1** | Bölüm 4'teki kapsam v2'nin ilk yayını için yeterli mi? | Evet, yeni özellik eklemeden yayınla | Yayın tarihi |
+| **K2** | Arayüz dili Türkçe mi kalsın? | Türkçe kalsın, README'ye İngilizce özet ekle. Yurt dışına başvurulacaksa arayüz İngilizce olmalı | Tüm metinler |
+| **K3** | Ürünün adı ne? Depoda "Overengineering Detector", sitede "Depo analizi" yazıyor | Sitede de "Overengineering Detector" kullan, "Depo analizi" alt başlık olsun | Başlık, README |
+| **K4** | Yayından sonra ilk ne eklensin? | Eksik bildirilen paketler (FR-16) ve paylaşım linki (FR-17). Monorepo ve `devDependencies` sonra | Sonraki sürüm |
 
 ---
 
@@ -587,7 +495,7 @@ Kurallar gerçek kodla çalıştırıldı. **Bu, projedeki en önemli sorun**, �
 
 | Aşama | İçerik | Bitti sayılması için |
 |---|---|---|
-| **1. Çalışır hâle getir** | `zod` bağımlılığı, kilit dosyası, README'nin kurulum bölümü, SQL sırası, CI (NFR-14), testlerin veritabanından ve `.env`'den ayrılması | Temiz bilgisayarda README ile açılır, `npm test` geçer, CI yeşil |
-| **2. Puanlamayı düzelt** | P1–P4, FR-10, FR-11, analiz anındaki girdilerin saklanması, FR-12 | Yukarıdaki örnek üç yerde de aynı sonucu verir, her ölçek için test vardır |
-| **3. Güven ve veri** | FR-03, FR-08, FR-14, FR-19, FR-20, NFR-03–06, NFR-10 | Listedeki her madde için test vardır |
-| **4. Sadeleştir ve yayınla** | K4 ve K5 kararları, uzun tek sayfanın bölünmesi, demo girişi (FR-21), deploy, README sunumu (NFR-13) | Biri linke tıklayıp kayıt olmadan ilk analizini yapabilir |
+| **1. Yayına hazırla** | *Çıkarılabilir* gösteren örnek depo (FR-12), anlamsız öneriler (FR-09), kesilen etiket (NFR-14) | Bir örnek *Çıkarılabilir* sonucu verir, 0,0 MB'lık öneri çıkmaz |
+| **2. Yayınla** | Render'da yayın, README'de link ve ekran görüntüsü, isim kararı (K3) | Biri linke tıklayıp bir dakika içinde *Çıkarılabilir* bir örnek görür |
+| **3. Geliştir** | FR-16, FR-17, FR-03 | Her biri için test vardır |
+| **4. Genişlet** | `devDependencies`, yalnızca testte kullanılan paketler, monorepo | İhtiyaç görülürse |
