@@ -49,7 +49,7 @@ function renderDashboard(data, isSample) {
     }));
     if (!heaviest.length) $("heavy").append(el("p", "Boyut verisi yok.", "muted"));
 
-    $("actions").replaceChildren(...data.insights.map(i => cells([[i.title], [i.text, "reason"]])));
+    $("actions").replaceChildren(...data.insights.map(i => cells([[i.title], [i.text]])));
     if (!data.insights.length) $("actions").append(cells([["Kurallara takılan bir paket yok."], [""]]));
 
     const history = recent();
