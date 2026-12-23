@@ -1,5 +1,8 @@
 const mb = bytes => (bytes / 1048576).toLocaleString("tr-TR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
+// Below this a package is not worth pointing out, whatever its share.
+const HEAVY = 1048576;
+
 export function insights(items, totals) {
     const list = [];
     const add = (item, kind, title, text) => {
@@ -10,7 +13,7 @@ export function insights(items, totals) {
     }
     for (const item of items) {
         const share = item.weight && totals.bytes ? item.weight.bytes / totals.bytes : 0;
-        if (share >= 0.25 && item.uses <= 2 && item.files > 0) {
+        if (share >= 0.25 && item.weight.bytes >= HEAVY && item.uses <= 2 && item.files > 0) {
             add(item, "heavy", `${item.name}: ${mb(item.weight.bytes)} MB, ${item.uses} yerde`,
                 `Ölçülen boyutun %${Math.round(share * 100)}'i buradan geliyor. Canlı ortamda gerekli mi, daha hafif bir seçenek var mı bakın.`);
         }

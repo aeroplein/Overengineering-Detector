@@ -1,6 +1,6 @@
 # Overengineering Detector v2: Gereksinim Dokümanı
 
-**Sürüm:** 1.0 (taslak) · **Tarih:** 23 Aralık 2026 · **İncelenen kod:** `depo-analizi` branch'i, `f1c537f`
+**Sürüm:** 1.1 · **Tarih:** 23 Aralık 2026 · **İncelenen kod:** `depo-analizi` branch'i, `f1c537f` ve üzerindeki yayın öncesi düzeltmeler
 
 Bu doküman **yeni sürümü (v2, [`depo-analizi/`](../depo-analizi/))** anlatır. Eski sürüm (v1, [`legacy/`](../legacy/)) yalnızca [Bölüm 2](#2-eski-sürümden-farkı)'de karşılaştırma için geçer. İçindeki bilgiler kod okunarak ve uygulama çalıştırılarak çıkarıldı.
 
@@ -184,7 +184,7 @@ flowchart LR
 |---|---|
 | UC-02 | Dört özet kutusu, ağırlık–kullanım grafiği, en fazla 4 öneri ve maliyet tablosu |
 | UC-04 | Karara göre filtre, ada göre arama |
-| UC-05 | Giriş ekranındaki 5 hazır depodan biriyle tek tıkla analiz |
+| UC-05 | Giriş ekranındaki 6 hazır depodan biriyle tek tıkla analiz |
 | UC-06 | Bu tarayıcıdaki son 5 analizden birini yeniden çalıştırma |
 | UC-07 | Karar kuralları ve 20 paketlik liste, analiz yapmadan okunur |
 
@@ -202,10 +202,10 @@ flowchart LR
 | FR-06 | Şüphe varsa *Çıkarılabilir* denmez (okunamayan dosya, `scripts` içinde kullanım, eski Node sürümü) | 01 | ✅ |
 | FR-07 | Her karar gerekçesiyle ve kod satırlarıyla gösterilir | 03 | ✅ |
 | FR-08 | Paket başına ve toplamda paket sayısı ile boyut tahmin edilir, eksik veri `+` ile işaretlenir | 02 | ✅ |
-| FR-09 | "Önce bunlara bakın" yalnızca gerçekten önemli paketleri öne çıkarır | 02 | ⚠️ `expressjs/morgan`'da "basic-auth: **0,0 MB**, 1 yerde" uyarısı çıkıyor. Kural yalnızca orana bakıyor, en düşük boyut şartı yok |
+| FR-09 | "Önce bunlara bakın" yalnızca gerçekten önemli paketleri öne çıkarır | 02 | ✅ Boyut uyarısı için en az 1 MB şartı var |
 | FR-10 | Liste karara göre filtrelenir, ada göre aranır | 04 | ✅ |
 | FR-11 | Hazır örnekler tek tıkla çalışır | 05 | ✅ |
-| FR-12 | Örneklerden en az biri *Çıkarılabilir* sonucu gösterir | 05 | ⚠️ Beş örneğin **hiçbiri** göstermiyor. Ürünün en güçlü özelliği ilk denemede görünmüyor |
+| FR-12 | Örneklerden en az biri *Çıkarılabilir* sonucu gösterir | 05 | ✅ `sindresorhus/np`, sabit bir commit'le: 1 çıkarılabilir, 6 incele, 28 gerekli |
 | FR-13 | Son 5 analiz tarayıcıda hatırlanır | 06 | ✅ |
 | FR-14 | Kurallar analizden önce okunabilir | 07 | ✅ |
 | FR-15 | Okunamayan dosyalar ve incelenmeyen `package.json`'lar raporda belirtilir | 01 | ✅ |
@@ -226,12 +226,12 @@ flowchart LR
 | NFR-06 Doğruluk | Yanlış *Çıkarılabilir* kararı, kaçırılmış bir öneriden daha kötüdür. Kurallar temkinli yazılır | ✅ Kurallar böyle kurulmuş, gerçek depolarda ölçülmedi |
 | NFR-07 Performans | Orta boy bir depo 5 saniyeden kısa sürede raporlanır | ✅ Tek deneme: `expressjs/express` 1,0 sn. Hedef değer öneridir |
 | NFR-08 Dayanıklılık | npm cevap vermezse kararlar yine gösterilir | ✅ npm kapalıymış gibi denendi |
-| NFR-09 Test | Birim ve API testleri geçer | ✅ 45 / 45 |
+| NFR-09 Test | Birim ve API testleri geçer | ✅ 46 / 46 |
 | NFR-10 Test | Testler otomatik çalışır | ✅ Render her yayından önce çalıştıracak şekilde ayarlı. Pull request için ayrı CI yok |
 | NFR-11 Kurulum | `npm install && npm start` yeterlidir | ✅ Node.js 22+ gerekir |
 | NFR-12 Yayın | Herkese açık canlı adres vardır | ⚠️ `render.yaml` hazır, depoda canlı adres yazmıyor |
 | NFR-13 Erişilebilirlik | Klavye ve ekran okuyucuyla kullanılabilir (WCAG 2.1 AA) | Grafik noktaları klavyeyle açılıyor, durumlar duyuruluyor. Tam denetim yapılmadı |
-| NFR-14 Görünüm | Etiketler 1280 px ekranda kesilmez | ⚠️ Bağımlılıklar tablosunda "Gerekli" etiketinin sağ kenarı kesiliyor |
+| NFR-14 Görünüm | Etiketler ve yazılar 390–1440 px arasında kesilmez | ✅ 390, 900, 1101, 1280 ve 1440 px'te ölçüldü. Uzun paket adlarında 1101 px'te tablo 4 px taşıyor, etiket kesilmiyor |
 
 ---
 
@@ -484,7 +484,7 @@ flowchart TB
 
 | Kod | Soru | Önerim | Neyi değiştirir? |
 |---|---|---|---|
-| **K1** | Bölüm 4'teki kapsam v2'nin ilk yayını için yeterli mi? | Evet, yeni özellik eklemeden yayınla | Yayın tarihi |
+| ~~K1~~ | Kapsam ilk yayın için yeterli mi? | **Karar: Evet** (23 Aralık 2026) | |
 | **K2** | Arayüz dili Türkçe mi kalsın? | Türkçe kalsın, README'ye İngilizce özet ekle. Yurt dışına başvurulacaksa arayüz İngilizce olmalı | Tüm metinler |
 | **K3** | Ürünün adı ne? Depoda "Overengineering Detector", sitede "Depo analizi" yazıyor | Sitede de "Overengineering Detector" kullan, "Depo analizi" alt başlık olsun | Başlık, README |
 | **K4** | Yayından sonra ilk ne eklensin? | Eksik bildirilen paketler (FR-16) ve paylaşım linki (FR-17). Monorepo ve `devDependencies` sonra | Sonraki sürüm |
@@ -495,7 +495,7 @@ flowchart TB
 
 | Aşama | İçerik | Bitti sayılması için |
 |---|---|---|
-| **1. Yayına hazırla** | *Çıkarılabilir* gösteren örnek depo (FR-12), anlamsız öneriler (FR-09), kesilen etiket (NFR-14) | Bir örnek *Çıkarılabilir* sonucu verir, 0,0 MB'lık öneri çıkmaz |
+| **1. Yayına hazırla** ✅ | *Çıkarılabilir* gösteren örnek depo (FR-12), anlamsız öneriler (FR-09), kesilen etiket (NFR-14) | Tamamlandı |
 | **2. Yayınla** | Render'da yayın, README'de link ve ekran görüntüsü, isim kararı (K3) | Biri linke tıklayıp bir dakika içinde *Çıkarılabilir* bir örnek görür |
 | **3. Geliştir** | FR-16, FR-17, FR-03 | Her biri için test vardır |
 | **4. Genişlet** | `devDependencies`, yalnızca testte kullanılan paketler, monorepo | İhtiyaç görülürse |
