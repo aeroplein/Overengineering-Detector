@@ -11,14 +11,13 @@ Kapsam dışı: üyelik, karar kurallarında değişiklik, yeni bağımlılık, 
 - **B. Tek uzun sayfa:** basit, ama geçiş zayıf ve rehber atlanır.
 - **C. Ayrı rehber sayfası:** kolay, ama okurken araç görünmez.
 
-## 1. Açılış paneli
-Karşılama kartı yerine kurumsal bir yönetim paneli: sol menü, dört gösterge, karar dağılımı,
-en ağır paketler, öncelikli aksiyonlar, son analizler. Her ziyarette açılır; başlıktaki "Trimly" geri getirir.
-Kullanıcının son analizi gösterilir; yoksa `sample.json` içindeki, **örnek olduğu yazılı** `sindresorhus/np` raporu.
-**Projeni analiz et** / **Yeni analiz** araca geçirir, **Nasıl çalışır?** turu başlatır.
+## 1. Karşılama sayfası (landing page)
+Tam sayfa, kaydırılır: üst menü, başlık ve gerçek ekran görüntüsü, üç adım, üç karar, sık sorulanlar, kapanış çağrısı.
+Her ziyarette açılır; başlıktaki "Trimly" geri getirir. Uydurma istatistik ya da kullanıcı yorumu yoktur.
+Araçtaki "Genel bakış" ekranı dashboard olarak olduğu gibi kalır.
 
 ## 2. Geçiş
-Panel yukarı kayıp solarken araç belirir (yaklaşık 400 ms). Cihazda hareket azaltma açıksa anında geçer.
+Sayfa yukarı kayıp solarken araç belirir (yaklaşık 400 ms). Cihazda hareket azaltma açıksa anında geçer.
 
 ## 3. Tur
 Başlıkta her zaman **Rehber** düğmesi. İlgili alan vurgulanır, gerisi kararır; yanında kısa bir kutu,

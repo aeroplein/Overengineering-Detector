@@ -64,14 +64,14 @@ test("health check, total limit and busy server", async () => {
         server.close();
     }
 });
-test("dashboard and tour files are served", async () => {
+test("landing and tour files are served", async () => {
     const server = createApp().listen(0);
     const get = async path => (await fetch(`http://127.0.0.1:${server.address().port}${path}`)).text();
     const page = await get("/");
-    for (const script of ["app.js", "tour.js", "dashboard.js"]) {
+    for (const script of ["app.js", "tour.js", "landing.js"]) {
         assert.ok(page.includes(`<script src="${script}">`), script);
         assert.ok((await get(`/${script}`)).length > 0, script);
     }
-    assert.ok(JSON.parse(await get("/sample.json")).items.length > 0);
+    assert.ok((await get("/preview.jpg")).length > 0);
     server.close();
 });

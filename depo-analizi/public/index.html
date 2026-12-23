@@ -9,7 +9,7 @@
 </head>
 <body>
     <header>
-        <h1><button type="button" id="home" title="Panele dön">Trimly</button></h1>
+        <h1><button type="button" id="home" title="Giriş sayfasına dön">Trimly</button></h1>
         <form id="form" novalidate>
             <label for="url" class="sr">GitHub depo linki</label>
             <input id="url" type="url" inputmode="url" autocomplete="off" placeholder="https://github.com/sahip/depo" required>
@@ -112,38 +112,57 @@
 
         <aside id="detail" aria-live="polite" hidden></aside>
     </div>
-    <div id="dashboard" hidden>
-        <aside class="dash-nav" aria-label="Panel menüsü">
-            <p class="dash-brand">Trimly</p>
-            <button type="button" aria-current="page">Genel bakış</button>
-            <button type="button" id="enter">Yeni analiz</button>
-            <button type="button" id="howto">Nasıl çalışır?</button>
-            <p class="dash-foot">Üyelik yok. Depodaki kod çalıştırılmaz.</p>
-        </aside>
-        <div class="dash-main">
-            <div class="dash-top">
-                <div>
-                    <h2 id="dashTitle" tabindex="-1">Bağımlılık yönetim paneli</h2>
-                    <p>Projendeki paket yükünü gösterir, neyi çıkarabileceğini koddaki kanıtıyla söyler.</p>
+    <div id="landing" hidden>
+        <nav class="land-nav" aria-label="Tanıtım">
+            <b>Trimly</b>
+            <a href="#land-how">Nasıl çalışır?</a>
+            <a href="#land-verdicts">Kararlar</a>
+            <a href="#land-limits">Sorular</a>
+            <button type="button" id="navStart" class="cta">Başla</button>
+        </nav>
+        <section class="hero">
+            <div>
+                <h2 id="landTitle" tabindex="-1">Projen gereğinden ağır mı?</h2>
+                <p>GitHub linkini ver. Trimly paketlerinin ne kadar yük getirdiğini, hangisini çıkarabileceğini ve kodda nerede kullandığını göstersin.</p>
+                <div class="hero-actions">
+                    <button type="button" id="enter" class="cta">Projeni analiz et</button>
+                    <button type="button" id="howto" class="ghost">6 adımlık turu başlat</button>
                 </div>
-                <button type="button" id="dashNew" class="primary">Projeni analiz et</button>
+                <small>Üyelik yok. Kurulum yok. Depodaki kod çalıştırılmaz.</small>
             </div>
-            <p id="dashSource" class="dash-source"></p>
-            <div id="kpis" class="kpis"></div>
-            <div class="dash-grid">
-                <section class="card"><h3>Karar dağılımı</h3><div id="split"></div></section>
-                <section class="card"><h3>En ağır paketler</h3><div id="heavy"></div></section>
-                <section class="card">
-                    <h3>Öncelikli aksiyonlar</h3>
-                    <table><thead><tr><th>Bulgu</th><th>Ne yapmalı</th></tr></thead><tbody id="actions"></tbody></table>
-                </section>
-                <section class="card">
-                    <h3>Son analizlerin</h3>
-                    <table><thead><tr><th>Depo</th><th>Sonuç</th><th><span class="sr">İşlem</span></th></tr></thead><tbody id="history"></tbody></table>
-                    <p id="noHistory" class="muted">Henüz analiz yok. İlk analizinden sonra burada listelenir.</p>
-                </section>
+            <figure>
+                <img src="preview.jpg" width="1280" height="800" alt="Trimly genel bakış ekranı: paket sayısı, kurulum boyutu, grafik ve öncelikli bulgular">
+                <figcaption>Gerçek ekran: sindresorhus/np analizi</figcaption>
+            </figure>
+        </section>
+        <section class="band" id="land-how">
+            <h3>Üç adımda sonuç</h3>
+            <ol class="cards">
+                <li><b>Linki yapıştır</b><span>Herkese açık bir JavaScript ya da TypeScript projesi yeterli.</span></li>
+                <li><b>Yükü gör</b><span>Kaç paket kuruluyor, ne kadar yer kaplıyor, en ağırı hangisi.</span></li>
+                <li><b>Kanıta bak</b><span>Her karar, kodundaki dosya ve satırla birlikte gelir.</span></li>
+            </ol>
+        </section>
+        <section class="band tint" id="land-verdicts">
+            <h3>Her paket için net bir karar</h3>
+            <ul class="cards">
+                <li><span class="chip removable">Çıkarılabilir</span><span>Node.js aynı işi kendisi yapıyor. Yerine yazacağın kod da gösterilir.</span></li>
+                <li><span class="chip review">İncele</span><span>Belki gereksiz. Neden şüphelendiğimiz yazar, karar senin.</span></li>
+                <li><span class="chip">Gerekli</span><span>Çıkarman için bir sebep bulunamadı.</span></li>
+            </ul>
+        </section>
+        <section class="band" id="land-limits">
+            <h3>Sık sorulanlar</h3>
+            <div class="faq">
+                <details><summary>Yapay zekâ mı kullanıyor?</summary><p>Hayır. Kararlar sabit kurallardan gelir, aynı kod aynı sonucu alır.</p></details>
+                <details><summary>Kodumu değiştiriyor mu?</summary><p>Hayır. Yalnızca rapor verir ve depodaki kodu çalıştırmaz.</p></details>
+                <details><summary>Neleri incelemiyor?</summary><p>Özel depoları, monorepo'ları ve geliştirme bağımlılıklarını (devDependencies). Mimariyi de değerlendirmez.</p></details>
             </div>
-        </div>
+        </section>
+        <section class="closing">
+            <h3>Projende ne taşıdığını gör</h3>
+            <button type="button" id="endStart" class="cta">Projeni analiz et</button>
+        </section>
     </div>
     <dialog id="tour" aria-labelledby="tourCount" aria-describedby="tourText">
         <div id="spot"></div>
@@ -159,6 +178,6 @@
     </dialog>
     <script src="app.js"></script>
     <script src="tour.js"></script>
-    <script src="dashboard.js"></script>
+    <script src="landing.js"></script>
 </body>
 </html>
