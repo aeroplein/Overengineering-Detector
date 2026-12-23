@@ -1,6 +1,6 @@
 # Overengineering Detector: Gereksinim Dokümanı
 
-**Sürüm:** 0.1 (taslak) · **Tarih:** 23 Aralık 2026 · **İncelenen kod:** `9e02c66`
+**Sürüm:** 0.2 (taslak) · **Tarih:** 23 Aralık 2026 · **İncelenen kod:** `9e02c66`
 
 Bu doküman iki soruya cevap verir: **Bu proje bugün ne yapıyor?** ve **Bundan sonra ne yapmalı?**
 İlk kısım koddan ve çalıştırılmış uygulamadan çıkarıldı. İkinci kısım öneridir, [Bölüm 12](#12-karar-bekleyen-konular)'deki kararlarla kesinleşir.
@@ -59,13 +59,14 @@ Yani bu, hatırladığın legacy sürümün kendisi ya da "Swagger + port 3001" 
 
 ## 3. Hedef kitle ve roller
 
-Kodda hedef kitle yazmıyor. Aşağıdakiler özelliklerden yapılan çıkarımdır, onayın gerekir ([K2](#12-karar-bekleyen-konular)).
+**Karar (K2): Bu bir portfolyo projesi.** Bu yüzden iki ayrı kitle var: ürünü kullanan ve projeyi değerlendiren. Kullanan kitle kodda yazmıyor, özelliklerden çıkarıldı.
 
 | Öncelik | Kim? | Neye ihtiyacı var? |
 |---|---|---|
-| Birincil | **Öğrenci / junior geliştirici** | "Bu projeye bu kadar teknoloji gerekli mi?" sorusuna gerekçeli bir cevap |
-| İkincil | **Küçük ekip ya da startup kurucusu** | Başlamadan önce alternatif stack'leri kıyaslamak |
-| İkincil | **Eğitmen / mentor** | Mimari tartışmasını somut bir puan üzerinden yürütmek |
+| Değerlendiren | **İşe alım uzmanı / teknik mülakatçı** | Birkaç dakikada projeyi anlamak, kurulum yapmadan denemek, temiz ve test edilmiş kod görmek |
+| Birincil kullanıcı | **Öğrenci / junior geliştirici** | "Bu projeye bu kadar teknoloji gerekli mi?" sorusuna gerekçeli bir cevap |
+| İkincil kullanıcı | **Küçük ekip ya da startup kurucusu** | Başlamadan önce alternatif stack'leri kıyaslamak |
+| İkincil kullanıcı | **Eğitmen / mentor** | Mimari tartışmasını somut bir puan üzerinden yürütmek |
 
 **Enterprise mimarları hedef kitle değil.** "Enterprise" yalnızca bir ölçek seçeneği. Ekip büyüklüğü, bütçe, güvenlik ya da mevzuat gibi kurumsal kararları belirleyen bilgiler sorulmuyor.
 
@@ -85,7 +86,7 @@ Admin ekranında proje ve analiz bölümleri gizlidir. Bu kısıt yalnızca aray
 
 ### Önerilen v1 kapsamı
 
-Amaç yeni özellik eklemek değil, **var olanı güvenilir hâle getirmek**. Ana özellik puanlama ve puanlama şu an kendisiyle çelişiyor ([Bölüm 11](#çelişkiler)).
+Amaç özellik sayısını artırmak değil, **var olanı güvenilir ve kolay denenir hâle getirmek**. Tek yeni özellik önerisi demo girişidir. Ana özellik puanlama ve puanlama şu an kendisiyle çelişiyor ([Bölüm 11](#çelişkiler)).
 
 | Kapsam içinde | Kapsam dışında |
 |---|---|
@@ -99,6 +100,7 @@ Amaç yeni özellik eklemek değil, **var olanı güvenilir hâle getirmek**. An
 | Rapor yazdırma | Bütçe / ekip büyüklüğü gibi yeni girdiler |
 | Bilgi bankası ve admin katalog yönetimi | |
 | **Puanlama ve kurulum hatalarının giderilmesi** | |
+| **Canlı demo ve tek tıkla demo girişi** (🆕 öneri) | |
 
 Kapsam dışı kalanlar "kötü fikir" değil, "v1'de yok" demek. Bu araç gereksiz karmaşıklığı ölçtüğü için kendisi de sade kalmalı.
 
@@ -217,6 +219,7 @@ flowchart LR
 | FR-18 | Admin teknoloji ekler, düzenler, pasife alır | 11 | ✅ |
 | FR-19 | Kategori sabit listeden seçilir | 11 | ⚠️ Serbest metin. "Blockchain" gibi tanınmayan bir kategori, ağırlığı 10 olsa bile **0 puan** sayılır |
 | FR-20 | Aynı ad ve kategoriyle ikinci teknoloji eklenemez | 11 | ⚠️ Eklenebiliyor |
+| FR-21 | Ziyaretçi kayıt olmadan, örnek projeler içeren ve admin yetkisi olmayan bir demo hesabıyla uygulamayı dener | 02 | 🆕 |
 
 ---
 
@@ -236,6 +239,8 @@ flowchart LR
 | NFR-10 Hata yönetimi | Geçersiz ID 400 döner, tüm hatalar JSON'dur | ⚠️ `/projects/abc` 500 dönüyor, bozuk JSON'a HTML dönüyor |
 | NFR-11 Performans | 100 eşzamanlı kullanıcıda analiz 500 ms altında biter | 🆕 Önerilen hedef, ölçülmedi |
 | NFR-12 Erişilebilirlik | Temel akışlar klavyeyle kullanılabilir (WCAG 2.1 AA) | 🆕 Önerilen hedef, denetlenmedi |
+| NFR-13 Sunum | README; projenin amacını, ekran görüntüsünü ve canlı demo linkini ilk ekranda gösterir | 🆕 |
+| NFR-14 Sunum | Testler her push'ta otomatik çalışır (CI) | 🆕 |
 
 **README neden çalışmıyor?** Kurulumu adım adım denedik:
 
@@ -566,10 +571,11 @@ Kurallar gerçek kodla çalıştırıldı. **Bu, projedeki en önemli sorun**, �
 
 ## 12. Karar bekleyen konular
 
+**Verilen karar:** K2, projenin amacı **portfolyo** (23 Aralık 2026).
+
 | Kod | Soru | Önerim | Neyi değiştirir? |
 |---|---|---|---|
 | **K1** | Bu depo hatırladığın legacy sürüm mü, yoksa başka bir kopya daha mı var? | Başka kopya yoksa bunu temel al | Varsa iki sürümü karşılaştırıp kapsamı ona göre güncelleriz |
-| **K2** | Projenin amacı ne: ders teslimi, portfolyo ya da gerçek kullanıcı? | Portfolyo: az özellik, sağlam puanlama, canlı demo | Güvenlik, yayın ve arayüz işlerinin önceliği |
 | **K3** | Puanlama yeniden tasarlansın mı? | Evet, fark temelli model | Eski puanlar yenileriyle kıyaslanamaz |
 | **K4** | "Public" seçeneği ne olsun? | v1'de kaldır | Tutulursa paylaşım sayfası gerekir |
 | **K5** | "AI explanation" ne olsun? | Adını "Özet" yap, model bağlama | Bağlanırsa API anahtarı, maliyet ve gizlilik gündeme gelir |
@@ -581,7 +587,7 @@ Kurallar gerçek kodla çalıştırıldı. **Bu, projedeki en önemli sorun**, �
 
 | Aşama | İçerik | Bitti sayılması için |
 |---|---|---|
-| **1. Çalışır hâle getir** | `zod` bağımlılığı, kilit dosyası, README, SQL sırası, testlerin veritabanından ve `.env`'den ayrılması | Temiz bilgisayarda README ile açılır, `npm test` geçer |
+| **1. Çalışır hâle getir** | `zod` bağımlılığı, kilit dosyası, README'nin kurulum bölümü, SQL sırası, CI (NFR-14), testlerin veritabanından ve `.env`'den ayrılması | Temiz bilgisayarda README ile açılır, `npm test` geçer, CI yeşil |
 | **2. Puanlamayı düzelt** | P1–P4, FR-10, FR-11, analiz anındaki girdilerin saklanması, FR-12 | Yukarıdaki örnek üç yerde de aynı sonucu verir, her ölçek için test vardır |
 | **3. Güven ve veri** | FR-03, FR-08, FR-14, FR-19, FR-20, NFR-03–06, NFR-10 | Listedeki her madde için test vardır |
-| **4. Sadeleştir ve yayınla** | K4 ve K5 kararları, uzun tek sayfanın bölünmesi, deploy | Canlı adres çalışır |
+| **4. Sadeleştir ve yayınla** | K4 ve K5 kararları, uzun tek sayfanın bölünmesi, demo girişi (FR-21), deploy, README sunumu (NFR-13) | Biri linke tıklayıp kayıt olmadan ilk analizini yapabilir |
