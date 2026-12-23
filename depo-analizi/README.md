@@ -1,6 +1,6 @@
 # Depo analizi
 
-Node.js 20 ve üstü. `npm install && npm start`, sonra http://localhost:3002. Testler: `npm test`.
+Node.js 22 ve üstü. `npm install && npm start`, sonra http://localhost:3002. Testler: `npm test`.
 
 ## Kararlar (ilk eşleşen)
 1. **İncele:** içe aktarım yok ve `scripts` içinde adı geçmiyor.
