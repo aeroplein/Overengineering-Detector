@@ -7,9 +7,13 @@ import * as tar from "tar";
 import { parseRepoUrl, fetchRepo, LIMITS } from "../src/fetchRepo.js";
 
 test("accepted link forms", () => {
-    for (const url of ["https://github.com/a/b", "https://github.com/a/b/", "https://github.com/a/b.git", "https://github.com/a/b/tree/main", "  https://github.com/a/b "]) {
+    for (const url of ["https://github.com/a/b", "https://github.com/a/b/", "https://github.com/a/b.git", "  https://github.com/a/b "]) {
         assert.deepEqual(parseRepoUrl(url), { owner: "a", repo: "b" }, url);
     }
+});
+test("branch and folder links", () => {
+    assert.deepEqual(parseRepoUrl("https://github.com/a/b/tree/main"), { owner: "a", repo: "b", ref: "main" });
+    assert.deepEqual(parseRepoUrl("https://github.com/a/b/tree/dev/legacy/backend"), { owner: "a", repo: "b", ref: "dev", dir: "legacy/backend" });
 });
 test("rejected links", () => {
     for (const url of ["http://github.com/a/b", "https://gitlab.com/a/b", "https://github.com.evil.com/a/b", "https://github.com/a", "https://github.com/a/..", "https://u:p@github.com/a/b", "x", 5]) {

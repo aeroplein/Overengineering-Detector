@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createApp } from "../src/app.js";
 
 async function call(files, body = JSON.stringify({ url: "https://github.com/a/b" }), times = 1) {
-    const server = createApp({ fetchRepo: async () => files }).listen(0);
+    const server = createApp({ fetchRepo: async () => files, measure: async () => ({ weights: {}, totals: { packages: 0, bytes: 0, complete: false } }) }).listen(0);
     let response;
     for (let i = 0; i < times; i++) {
         response = await fetch(`http://127.0.0.1:${server.address().port}/api/reports`, { method: "POST", headers: { "content-type": "application/json" }, body });
@@ -22,6 +22,10 @@ test("report", async () => {
     assert.equal(json.items[0].verdict, "removable");
     assert.deepEqual(json.items[0].evidence[0], { file: "src/a.js", line: 1, code: 'import {v4} from "uuid"; v4()', context: [{ n: 1, text: 'import {v4} from "uuid"; v4()' }] });
     assert.equal(headers.get("x-powered-by"), null);
+});
+test("folder link reports that folder", async () => {
+    const { json } = await call([pkg({}), { path: "api/package.json", text: '{"dependencies":{"x":"1"}}' }], JSON.stringify({ url: "https://github.com/a/b/tree/main/api" }));
+    assert.deepEqual([json.repo, json.items[0].name, json.items[0].weight, json.insights.length], ["a/b (api)", "x", null, 1]);
 });
 test("package.json problems", async () => {
     assert.equal((await call([])).json.error.code, "NO_PACKAGE_JSON");

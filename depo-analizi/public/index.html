@@ -22,11 +22,17 @@
         <nav aria-label="Depo ve filtreler">
             <section id="summary" hidden>
                 <h2 id="repo"></h2>
+                <div id="views" role="group" aria-label="Görünüm">
+                    <button type="button" class="filter" data-view="overview">Genel bakış</button>
+                    <button type="button" class="filter" data-view="report">Bağımlılıklar</button>
+                </div>
                 <dl id="meta"></dl>
+                <div id="tools">
                 <h3>Karar</h3>
                 <div id="filters" role="group" aria-label="Karara göre filtrele"></div>
                 <label for="search">Bağımlılık ara</label>
                 <input id="search" type="search" autocomplete="off">
+                </div>
             </section>
             <section>
                 <h3>Karar kuralları (ilk eşleşen)</h3>
@@ -66,6 +72,30 @@
                     <tr><td><code>rimraf</code></td><td><code>fs.rm(path, { recursive: true, force: true })</code></td><td>14.14</td></tr>
                 </tbody>
             </table>
+        </main>
+
+        <main id="overview" hidden>
+            <h2>Paketleriniz size neye mal oluyor?</h2>
+            <div id="tiles"></div>
+            <div class="pair">
+                <section class="card">
+                    <h3>Ağırlık ve kullanım</h3>
+                    <div id="chart"></div>
+                    <p id="chartNote" class="muted"></p>
+                    <p id="tip" class="muted" aria-live="polite">Ayrıntı için bir noktanın üzerine gelin, açmak için tıklayın.</p>
+                </section>
+                <section class="card">
+                    <h3>Önce bunlara bakın</h3>
+                    <ul id="insights"></ul>
+                </section>
+            </div>
+            <section class="card">
+                <table>
+                    <thead><tr><th>Bağımlılık</th><th>Getirdiği paket</th><th class="num">Boyut</th><th class="num">Dosya</th><th class="num">Kullanım</th></tr></thead>
+                    <tbody id="costs"></tbody>
+                </table>
+            </section>
+            <p class="muted">Boyut ve paket sayısı npm kayıtlarından hesaplanan tahmindir: kilit dosyası ve peer bağımlılıklar hesaba katılmaz. "+" işareti eksik veri olduğunu gösterir.</p>
         </main>
 
         <main id="report" hidden>

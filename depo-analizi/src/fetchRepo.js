@@ -25,10 +25,18 @@ export function parseRepoUrl(input) {
         throw badUrl();
     }
     if (url.protocol !== "https:" || url.host !== "github.com" || url.username || url.password) throw badUrl();
-    const [owner, rawRepo] = url.pathname.split("/").filter(Boolean);
+    const [owner, rawRepo, tree, ref, ...folders] = url.pathname.split("/").filter(Boolean);
     const repo = rawRepo?.replace(/\.git$/, "");
     if (!/^[A-Za-z0-9-]{1,39}$/.test(owner ?? "") || !/^[A-Za-z0-9_.-]{1,100}$/.test(repo ?? "") || /^\.+$/.test(repo)) throw badUrl();
-    return { owner, repo };
+    if (tree !== "tree" || !ref) return { owner, repo };
+    if (!/^[A-Za-z0-9_.%-]+$/.test(ref)) throw badUrl();
+    let dir;
+    try {
+        dir = folders.map(decodeURIComponent).join("/");
+    } catch {
+        throw badUrl();
+    }
+    return dir ? { owner, repo, ref, dir } : { owner, repo, ref };
 }
 
 async function download(url, fetchImpl, limits) {
@@ -60,8 +68,8 @@ async function readEntries(buffer, limits) {
     return files;
 }
 
-export async function fetchRepo({ owner, repo }, { fetchImpl = fetch, limits = LIMITS } = {}) {
-    const url = `https://codeload.github.com/${owner}/${repo}/tar.gz/HEAD`;
+export async function fetchRepo({ owner, repo, ref = "HEAD" }, { fetchImpl = fetch, limits = LIMITS } = {}) {
+    const url = `https://codeload.github.com/${owner}/${repo}/tar.gz/${ref}`;
     try {
         return await readEntries(await download(url, fetchImpl, limits), limits);
     } catch (error) {

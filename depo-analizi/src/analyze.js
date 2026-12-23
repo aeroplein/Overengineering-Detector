@@ -5,9 +5,11 @@ import { buildReport } from "./rules.js";
 const isObject = value => value !== null && typeof value === "object" && !Array.isArray(value);
 const badPackage = () => new AppError("BAD_PACKAGE_JSON", 422, "package.json okunamadı. Geçerli JSON olduğundan emin olun.");
 
-export function analyze(files) {
+export function analyze(allFiles, dir = "") {
+    // A folder link narrows the report to that folder.
+    const files = dir ? allFiles.filter(f => f.path.startsWith(`${dir}/`)).map(f => ({ ...f, path: f.path.slice(dir.length + 1) })) : allFiles;
     const manifest = files.find(f => f.path === "package.json");
-    if (!manifest) throw new AppError("NO_PACKAGE_JSON", 422, "Deponun kökünde package.json yok. Bu sürüm yalnızca Node projelerini inceler.");
+    if (!manifest) throw new AppError("NO_PACKAGE_JSON", 422, "Bu klasörde package.json yok. Alt klasör için .../tree/dal/klasör biçiminde link verin.");
     let pkg;
     try {
         pkg = JSON.parse(manifest.text.replace(/^\uFEFF/, ""));
@@ -51,5 +53,5 @@ export function analyze(files) {
         devDependencies: Object.keys(isObject(pkg.devDependencies) ? pkg.devDependencies : {}).length,
         node: typeof pkg.engines?.node === "string" ? pkg.engines.node : null
     };
-    return { ...report, items, stats, skippedPackages };
+    return { ...report, items, stats, skippedPackages, dependencies: pkg.dependencies ?? {} };
 }

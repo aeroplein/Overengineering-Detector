@@ -2,12 +2,14 @@ import express from "express";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { analyze } from "./analyze.js";
+import { insights } from "./insights.js";
+import { measure as measureTree } from "./measure.js";
 import { AppError } from "./errors.js";
 import { fetchRepo as download, parseRepoUrl } from "./fetchRepo.js";
 
 const publicDir = path.join(path.dirname(fileURLToPath(import.meta.url)), "../public");
 
-export function createApp({ fetchRepo = download, rateLimit = 10 } = {}) {
+export function createApp({ fetchRepo = download, measure = measureTree, rateLimit = 10 } = {}) {
     const app = express();
     const hits = new Map();
     app.disable("x-powered-by");
@@ -28,9 +30,12 @@ export function createApp({ fetchRepo = download, rateLimit = 10 } = {}) {
     }
 
     app.post("/api/reports", limit, express.json({ limit: "2kb" }), async (req, res) => {
-        const { owner, repo } = parseRepoUrl(req.body?.url);
-        const report = analyze(await fetchRepo({ owner, repo }));
-        res.json({ repo: `${owner}/${repo}`, ...report });
+        const location = parseRepoUrl(req.body?.url);
+        const { dependencies, ...report } = analyze(await fetchRepo(location), location.dir);
+        const { weights, totals } = await measure(dependencies);
+        const items = report.items.map(item => ({ ...item, weight: weights[item.name] ?? null }));
+        const name = `${location.owner}/${location.repo}${location.dir ? ` (${location.dir})` : ""}`;
+        res.json({ ...report, repo: name, items, totals, insights: insights(items, totals) });
     });
 
     app.use((error, req, res, next) => {
