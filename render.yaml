@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: depo-analizi
+    runtime: node
+    plan: free
+    region: frankfurt
+    branch: depo-analizi
+    rootDir: depo-analizi
+    buildCommand: npm ci && npm test
+    startCommand: npm start
+    healthCheckPath: /healthz
+    autoDeployTrigger: commit
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: TRUST_PROXY
+        value: "1"

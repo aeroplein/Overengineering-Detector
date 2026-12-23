@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Depo analizi</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=IBM+Plex+Sans:wght@400;600&display=swap">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <header>
+        <h1>Depo analizi</h1>
+        <form id="form" novalidate>
+            <label for="url" class="sr">GitHub depo linki</label>
+            <input id="url" type="url" inputmode="url" autocomplete="off" placeholder="https://github.com/sahip/depo" required>
+            <button type="submit">Analiz et</button>
+        </form>
+        <p id="status" role="status" aria-live="polite"></p>
+    </header>
+
+    <div class="app">
+        <nav aria-label="Depo ve filtreler">
+            <section id="summary" hidden>
+                <h2 id="repo"></h2>
+                <div id="views" role="group" aria-label="Görünüm">
+                    <button type="button" class="filter" data-view="overview">Genel bakış</button>
+                    <button type="button" class="filter" data-view="report">Bağımlılıklar</button>
+                </div>
+                <dl id="meta"></dl>
+                <div id="tools">
+                <h3>Karar</h3>
+                <div id="filters" role="group" aria-label="Karara göre filtrele"></div>
+                <label for="search">Bağımlılık ara</label>
+                <input id="search" type="search" autocomplete="off">
+                </div>
+            </section>
+            <section>
+                <h3>Karar kuralları (ilk eşleşen)</h3>
+                <ol>
+                    <li><b>İncele:</b> içe aktarım yok, <code>scripts</code> içinde de geçmiyor.</li>
+                    <li><b>Çıkarılabilir:</b> tüm kullanımların Node'da karşılığı var.</li>
+                    <li><b>İncele:</b> benzeri hazır ama davranışı farklı.</li>
+                    <li><b>İncele:</b> adıyla alınan tek öğe, tek yerde kullanılıyor.</li>
+                    <li><b>Gerekli:</b> diğer her durum.</li>
+                </ol>
+            </section>
+            <section>
+                <h3>Kapsam</h3>
+                <p>Herkese açık depolar, kökteki <code>dependencies</code>. Monorepo desteklenmiyor. Depodaki kod çalıştırılmaz.</p>
+            </section>
+        </nav>
+
+        <main id="intro">
+            <div class="bar"><h2>Örnek depolar</h2></div>
+            <table>
+                <thead><tr><th>Depo</th><th>Ne için denenir</th><th><span class="sr">İşlem</span></th></tr></thead>
+                <tbody id="samples"></tbody>
+            </table>
+            <div id="recentBox" hidden>
+                <div class="bar"><h2>Son analizler</h2></div>
+                <table>
+                    <thead><tr><th>Depo</th><th>Sonuç</th><th><span class="sr">İşlem</span></th></tr></thead>
+                    <tbody id="recent"></tbody>
+                </table>
+            </div>
+            <div class="bar"><h2>Birebir karşılığı olanlar (Çıkarılabilir)</h2></div>
+            <table>
+                <thead><tr><th>Paket</th><th>Şimdiki kod</th><th>Yerine</th><th>En düşük Node</th></tr></thead>
+                <tbody id="exact"></tbody>
+            </table>
+            <div class="bar"><h2>Benzeri olanlar (İncele)</h2></div>
+            <table>
+                <thead><tr><th>Paket</th><th>Benzeri</th><th>Fark</th></tr></thead>
+                <tbody id="similar"></tbody>
+            </table>
+        </main>
+
+        <main id="overview" hidden>
+            <h2>Paketleriniz size neye mal oluyor?</h2>
+            <div id="tiles"></div>
+            <div class="pair">
+                <section class="card">
+                    <h3>Ağırlık ve kullanım</h3>
+                    <div id="chart"></div>
+                    <p id="chartNote" class="muted"></p>
+                    <p id="tip" class="muted" aria-live="polite">Ayrıntı için bir noktanın üzerine gelin, açmak için tıklayın.</p>
+                </section>
+                <section class="card">
+                    <h3>Önce bunlara bakın</h3>
+                    <ul id="insights"></ul>
+                </section>
+            </div>
+            <section class="card">
+                <table>
+                    <thead><tr><th>Bağımlılık</th><th>Getirdiği paket</th><th class="num">Boyut</th><th class="num">Dosya</th><th class="num">Kullanım</th></tr></thead>
+                    <tbody id="costs"></tbody>
+                </table>
+            </section>
+            <p class="muted">Boyut ve paket sayısı npm kayıtlarından hesaplanan tahmindir: kilit dosyası ve peer bağımlılıklar hesaba katılmaz. "+" işareti eksik veri olduğunu gösterir.</p>
+        </main>
+
+        <main id="report" hidden>
+            <p id="warning" class="warning" hidden></p>
+            <p id="skipped" class="warning" hidden></p>
+            <table id="deps">
+                <thead><tr><th>Bağımlılık</th><th>Sürüm</th><th class="num">Dosya</th><th class="num">Kullanım</th><th>Gerekçe ya da konum</th><th>Karar</th></tr></thead>
+                <tbody id="items"></tbody>
+            </table>
+            <p id="none" hidden>Bu filtreye uyan bağımlılık yok.</p>
+        </main>
+
+        <aside id="detail" aria-live="polite" hidden></aside>
+    </div>
+    <script src="app.js"></script>
+</body>
+</html>
