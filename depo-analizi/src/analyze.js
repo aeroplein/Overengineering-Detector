@@ -24,10 +24,16 @@ export function analyze(files) {
     const report = buildReport(pkg, usages, unparsed, textByFile);
 
     const lines = new Map();
-    const codeAt = (file, line) => {
-        if (!lines.has(file)) lines.set(file, (textByFile.get(file) ?? "").split("\n"));
-        const code = (lines.get(file)[line - 1] ?? "").trim();
-        return code.length > 160 ? `${code.slice(0, 160)}…` : code;
+    const linesOf = file => {
+        if (!lines.has(file)) lines.set(file, (textByFile.get(file) ?? "").split(/\r?\n/));
+        return lines.get(file);
+    };
+    const cut = text => (text.length > 160 ? `${text.slice(0, 160)}…` : text);
+    const codeAt = (file, line) => cut((linesOf(file)[line - 1] ?? "").trim());
+    // Two lines either side of the evidence line.
+    const contextAt = (file, line) => {
+        const start = Math.max(0, line - 3);
+        return linesOf(file).slice(start, line + 2).map((text, i) => ({ n: start + i + 1, text: cut(text) }));
     };
     const items = report.items.map(item => {
         const own = usages.filter(u => u.pkg === item.name);
@@ -35,8 +41,9 @@ export function analyze(files) {
             ...item,
             version: String(pkg.dependencies[item.name]),
             files: new Set(own.map(u => u.file)).size,
+            fileList: [...new Set(own.map(u => u.file))].slice(0, 30),
             uses: own.reduce((sum, u) => sum + u.refs.length, 0),
-            evidence: item.evidence.map(e => ({ ...e, code: codeAt(e.file, e.line) }))
+            evidence: item.evidence.map(e => ({ ...e, code: codeAt(e.file, e.line), context: contextAt(e.file, e.line) }))
         };
     });
     const stats = {

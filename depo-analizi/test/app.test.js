@@ -20,7 +20,7 @@ test("report", async () => {
     assert.equal(status, 200);
     assert.equal(json.repo, "a/b");
     assert.equal(json.items[0].verdict, "removable");
-    assert.deepEqual(json.items[0].evidence[0], { file: "src/a.js", line: 1, code: 'import {v4} from "uuid"; v4()' });
+    assert.deepEqual(json.items[0].evidence[0], { file: "src/a.js", line: 1, code: 'import {v4} from "uuid"; v4()', context: [{ n: 1, text: 'import {v4} from "uuid"; v4()' }] });
     assert.equal(headers.get("x-powered-by"), null);
 });
 test("package.json problems", async () => {

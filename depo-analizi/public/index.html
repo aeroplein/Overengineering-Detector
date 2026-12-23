@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Depo analizi</title>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@11..48,500&family=Instrument+Sans:wght@400;500;600&display=swap">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=IBM+Plex+Sans:wght@400;600&display=swap">
     <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -15,64 +15,71 @@
             <input id="url" type="url" inputmode="url" autocomplete="off" placeholder="https://github.com/sahip/depo" required>
             <button type="submit">Analiz et</button>
         </form>
+        <p id="status" role="status" aria-live="polite"></p>
     </header>
-    <p id="status" role="status" aria-live="polite"></p>
 
-    <main id="intro">
-        <section class="panel">
-            <h2>Araç neye bakar?</h2>
-            <p>Deponun kökündeki <code>package.json</code> ve JavaScript / TypeScript dosyaları okunur. Kod çalıştırılmaz.</p>
-            <table>
-                <thead><tr><th>Sıra</th><th>Koşul</th><th>Karar</th></tr></thead>
-                <tbody>
-                    <tr><td>1</td><td>İçe aktarım yok, <code>scripts</code> içinde de geçmiyor</td><td><span class="chip review">İncele</span></td></tr>
-                    <tr><td>2</td><td>Tüm kullanımların Node'da karşılığı var</td><td><span class="chip removable">Çıkarılabilir</span></td></tr>
-                    <tr><td>3</td><td>Adıyla alınan tek öğe, tek yerde kullanılıyor</td><td><span class="chip review">İncele</span></td></tr>
-                    <tr><td>4</td><td>Diğer her durum</td><td><span class="chip">Gerekli</span></td></tr>
-                </tbody>
-            </table>
-        </section>
-        <section class="panel">
-            <h2>Kapsam ve sınırlar</h2>
-            <table>
-                <thead><tr><th>Konu</th><th>Bu sürümde</th></tr></thead>
-                <tbody>
-                    <tr><td>Depo</td><td>Herkese açık, en çok 20 MB arşiv ve 2000 kaynak dosya</td></tr>
-                    <tr><td>Bağımlılıklar</td><td>Kökteki <code>dependencies</code>; <code>devDependencies</code> kapsam dışı</td></tr>
-                    <tr><td>Monorepo</td><td>Desteklenmiyor</td></tr>
-                    <tr><td>Okunmayan dosyalar</td><td><code>.vue</code>, <code>.svelte</code>, <code>.astro</code>, bozuk ya da 1 MB üstü; raporda listelenir</td></tr>
-                </tbody>
-            </table>
-            <button type="button" id="example" class="secondary">expressjs/express ile dene</button>
-        </section>
-        <section class="panel wide">
-            <h2>Tanınan Node karşılıkları</h2>
-            <table>
-                <thead><tr><th>Paket</th><th>Şimdiki kod</th><th>Yerine</th><th>Node</th></tr></thead>
-                <tbody>
-                    <tr><td><code>uuid</code></td><td><code>import { v4 } from "uuid";<br>const id = v4();</code></td><td><code>const id = crypto.randomUUID();</code></td><td>14.17+</td></tr>
-                    <tr><td><code>node-fetch</code></td><td><code>import fetch from "node-fetch";<br>const res = await fetch(url);</code></td><td><code>const res = await fetch(url);</code></td><td>18+</td></tr>
-                    <tr><td><code>mkdirp</code></td><td><code>await mkdirp(dir);</code></td><td><code>await fs.mkdir(dir, { recursive: true });</code></td><td>10.12+</td></tr>
-                    <tr><td><code>rimraf</code></td><td><code>await rimraf("dist");</code></td><td><code>await fs.rm("dist", { recursive: true, force: true });</code></td><td>14.14+</td></tr>
-                </tbody>
-            </table>
-        </section>
-    </main>
+    <div class="app">
+        <nav aria-label="Depo ve filtreler">
+            <section id="summary" hidden>
+                <h2 id="repo"></h2>
+                <dl id="meta"></dl>
+                <h3>Karar</h3>
+                <div id="filters" role="group" aria-label="Karara göre filtrele"></div>
+                <label for="search">Bağımlılık ara</label>
+                <input id="search" type="search" autocomplete="off">
+            </section>
+            <section>
+                <h3>Karar kuralları (ilk eşleşen)</h3>
+                <ol>
+                    <li><b>İncele:</b> içe aktarım yok, <code>scripts</code> içinde de geçmiyor.</li>
+                    <li><b>Çıkarılabilir:</b> tüm kullanımların Node'da karşılığı var.</li>
+                    <li><b>İncele:</b> adıyla alınan tek öğe, tek yerde kullanılıyor.</li>
+                    <li><b>Gerekli:</b> diğer her durum.</li>
+                </ol>
+            </section>
+            <section>
+                <h3>Kapsam</h3>
+                <p>Herkese açık depolar, kökteki <code>dependencies</code>. Monorepo desteklenmiyor. Depodaki kod çalıştırılmaz.</p>
+            </section>
+        </nav>
 
-    <main id="report" hidden>
-        <div class="title"><h2 id="repo"></h2><p id="meta"></p></div>
-        <div id="filters" class="stats" role="group" aria-label="Karara göre filtrele"></div>
-        <p id="warning" class="warning" hidden></p>
-        <p id="skipped" class="warning" hidden></p>
-        <div class="split">
-            <div class="panel list">
-                <div class="head" aria-hidden="true"><span>Bağımlılık</span><span>Dosya</span><span>Kullanım</span><span>Karar</span></div>
-                <ul id="items"></ul>
-                <p id="none" hidden>Bu filtrede bağımlılık yok.</p>
+        <main id="intro">
+            <div class="bar"><h2>Örnek depolar</h2></div>
+            <table>
+                <thead><tr><th>Depo</th><th>Ne için denenir</th><th><span class="sr">İşlem</span></th></tr></thead>
+                <tbody id="samples"></tbody>
+            </table>
+            <div id="recentBox" hidden>
+                <div class="bar"><h2>Son analizler</h2></div>
+                <table>
+                    <thead><tr><th>Depo</th><th>Sonuç</th><th><span class="sr">İşlem</span></th></tr></thead>
+                    <tbody id="recent"></tbody>
+                </table>
             </div>
-            <aside id="detail" class="panel" aria-live="polite"></aside>
-        </div>
-    </main>
+            <div class="bar"><h2>Tanınan Node karşılıkları</h2></div>
+            <table>
+                <thead><tr><th>Paket</th><th>Yerine</th><th>En düşük Node</th></tr></thead>
+                <tbody>
+                    <tr><td><code>uuid</code> (yalnızca v4)</td><td><code>crypto.randomUUID()</code></td><td>14.17</td></tr>
+                    <tr><td><code>node-fetch</code></td><td><code>fetch(url)</code></td><td>18</td></tr>
+                    <tr><td><code>mkdirp</code></td><td><code>fs.mkdir(dir, { recursive: true })</code></td><td>10.12</td></tr>
+                    <tr><td><code>rimraf</code></td><td><code>fs.rm(path, { recursive: true, force: true })</code></td><td>14.14</td></tr>
+                </tbody>
+            </table>
+        </main>
+
+        <main id="report" hidden>
+            <p id="warning" class="warning" hidden></p>
+            <p id="skipped" class="warning" hidden></p>
+            <table id="deps">
+                <thead><tr><th>Bağımlılık</th><th>Sürüm</th><th class="num">Dosya</th><th class="num">Kullanım</th><th>Gerekçe ya da konum</th><th>Karar</th></tr></thead>
+                <tbody id="items"></tbody>
+            </table>
+            <p id="none" hidden>Bu filtreye uyan bağımlılık yok.</p>
+        </main>
+
+        <aside id="detail" aria-live="polite" hidden></aside>
+    </div>
     <script src="app.js"></script>
 </body>
 </html>

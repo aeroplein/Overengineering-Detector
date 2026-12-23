@@ -10,7 +10,7 @@ test("report carries version, usage counts, code lines and repo stats", () => {
     ]);
     const [item] = report.items;
     assert.deepEqual([item.version, item.files, item.uses], ["^5.0.0", 2, 1]);
-    assert.deepEqual(item.evidence[1], { file: "a.js", line: 2, code: "const app = e();" });
+    assert.equal(item.evidence[1].code, "const app = e();");
     assert.deepEqual(report.stats, { files: 2, devDependencies: 2, node: ">=20" });
 });
 test("long lines are cut", () => {
@@ -20,4 +20,10 @@ test("long lines are cut", () => {
 test("a require used in place counts as a use", () => {
     const report = analyze([{ path: "package.json", text: '{"dependencies":{"debug":"4"}}' }, { path: "a.js", text: "var d = require('debug')('app');" }]);
     assert.equal(report.items[0].uses, 1);
+});
+test("evidence carries surrounding lines and every importing file is listed", () => {
+    const report = analyze([{ path: "package.json", text: '{"dependencies":{"x":"1"}}' }, { path: "a.js", text: 'one\nimport x from "x";\nx();\nfour\nfive\nsix' }]);
+    assert.deepEqual(report.items[0].fileList, ["a.js"]);
+    assert.deepEqual(report.items[0].evidence[0].context.map(l => l.n), [1, 2, 3, 4]);
+    assert.equal(report.items[0].evidence[0].context[1].text, 'import x from "x";');
 });
