@@ -72,6 +72,6 @@ test("landing and tour files are served", async () => {
         assert.ok(page.includes(`<script src="${script}">`), script);
         assert.ok((await get(`/${script}`)).length > 0, script);
     }
-    assert.ok((await get("/preview.jpg")).length > 0);
+    for (const asset of ["/preview.jpg", "/landing.css"]) assert.ok((await get(asset)).length > 0, asset);
     server.close();
 });

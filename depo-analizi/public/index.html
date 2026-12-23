@@ -4,8 +4,9 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Trimly</title>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=IBM+Plex+Sans:wght@400;600&display=swap">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700&family=IBM+Plex+Mono&family=IBM+Plex+Sans:wght@400;600&display=swap">
     <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="landing.css">
 </head>
 <body>
     <header>
@@ -115,52 +116,78 @@
     <div id="landing" hidden>
         <nav class="land-nav" aria-label="Tanıtım">
             <b>Trimly</b>
-            <a href="#land-how">Nasıl çalışır?</a>
-            <a href="#land-verdicts">Kararlar</a>
+            <a href="#land-weight">Yük</a>
+            <a href="#land-product">Ürün</a>
             <a href="#land-limits">Sorular</a>
-            <button type="button" id="navStart" class="cta">Başla</button>
+            <button type="button" id="navStart" class="cta">Projeni analiz et</button>
         </nav>
+
         <section class="hero">
-            <div>
+            <div class="hero-copy">
                 <h2 id="landTitle" tabindex="-1">Projen gereğinden ağır mı?</h2>
-                <p>GitHub linkini ver. Trimly paketlerinin ne kadar yük getirdiğini, hangisini çıkarabileceğini ve kodda nerede kullandığını göstersin.</p>
+                <p>GitHub linkini ver. Trimly hangi paketi çıkarabileceğini kodundaki satırla kanıtlasın.</p>
                 <div class="hero-actions">
                     <button type="button" id="enter" class="cta">Projeni analiz et</button>
-                    <button type="button" id="howto" class="ghost">6 adımlık turu başlat</button>
+                    <button type="button" id="howto" class="ghost">Turu başlat</button>
                 </div>
-                <small>Üyelik yok. Kurulum yok. Depodaki kod çalıştırılmaz.</small>
+                <small>Üyelik ve kurulum yok. Depodaki kod çalıştırılmaz.</small>
             </div>
-            <figure>
-                <img src="preview.jpg" width="1280" height="800" alt="Trimly genel bakış ekranı: paket sayısı, kurulum boyutu, grafik ve öncelikli bulgular">
-                <figcaption>Gerçek ekran: sindresorhus/np analizi</figcaption>
-            </figure>
-        </section>
-        <section class="band" id="land-how">
-            <h3>Üç adımda sonuç</h3>
-            <ol class="cards">
-                <li><b>Linki yapıştır</b><span>Herkese açık bir JavaScript ya da TypeScript projesi yeterli.</span></li>
-                <li><b>Yükü gör</b><span>Kaç paket kuruluyor, ne kadar yer kaplıyor, en ağırı hangisi.</span></li>
-                <li><b>Kanıta bak</b><span>Her karar, kodundaki dosya ve satırla birlikte gelir.</span></li>
-            </ol>
-        </section>
-        <section class="band tint" id="land-verdicts">
-            <h3>Her paket için net bir karar</h3>
-            <ul class="cards">
-                <li><span class="chip removable">Çıkarılabilir</span><span>Node.js aynı işi kendisi yapıyor. Yerine yazacağın kod da gösterilir.</span></li>
-                <li><span class="chip review">İncele</span><span>Belki gereksiz. Neden şüphelendiğimiz yazar, karar senin.</span></li>
-                <li><span class="chip">Gerekli</span><span>Çıkarman için bir sebep bulunamadı.</span></li>
-            </ul>
-        </section>
-        <section class="band" id="land-limits">
-            <h3>Sık sorulanlar</h3>
-            <div class="faq">
-                <details><summary>Yapay zekâ mı kullanıyor?</summary><p>Hayır. Kararlar sabit kurallardan gelir, aynı kod aynı sonucu alır.</p></details>
-                <details><summary>Kodumu değiştiriyor mu?</summary><p>Hayır. Yalnızca rapor verir ve depodaki kodu çalıştırmaz.</p></details>
-                <details><summary>Neleri incelemiyor?</summary><p>Özel depoları, monorepo'ları ve geliştirme bağımlılıklarını (devDependencies). Mimariyi de değerlendirmez.</p></details>
+            <div class="demo" id="demo">
+                <div class="demo-bar">
+                    <code>sindresorhus/np · package.json</code>
+                    <button type="button" id="replay">Tekrar oynat</button>
+                </div>
+                <div class="demo-code">
+                    <code class="brace">"dependencies": {</code>
+                    <ul>
+                        <li data-verdict="review"><code>"chalk": "^6.0.1"</code><span class="chip review">İncele</span></li>
+                        <li data-verdict="required"><code>"cli-truncate": "^6.1.1"</code><span class="chip required">Gerekli</span></li>
+                        <li data-verdict="review"><code>"del": "^8.0.1"</code><span class="chip review">İncele</span></li>
+                        <li data-verdict="review"><code>"escape-goat": "^4.0.0"</code><span class="chip review">İncele</span></li>
+                        <li data-verdict="required"><code>"execa": "^10.0.1"</code><span class="chip required">Gerekli</span></li>
+                        <li data-verdict="removable"><code>"strip-ansi": "^7.2.0"</code><span class="chip removable">Çıkarılabilir</span></li>
+                        <li data-verdict="required"><code>"semver": "^7.8.5"</code><span class="chip required">Gerekli</span></li>
+                    </ul>
+                    <code class="brace">  … 28 paket daha }</code>
+                </div>
+                <div class="demo-proof">
+                    <p><code>source/task-list/renderers.js:22</code></p>
+                    <pre class="was">const getPlainLines = text => stripAnsi(text)</pre>
+                    <pre class="now">const getPlainLines = text => util.stripVTControlCharacters(text)</pre>
+                    <p>Node.js bunu kendisi yapıyor. 9 dosyada 13 kullanım.</p>
+                </div>
             </div>
         </section>
+
+        <section class="weight" id="land-weight">
+            <div>
+                <h3><span id="countDirect">35</span> paket eklendi,<br><span id="countTotal">237</span>'den fazlası kuruldu.</h3>
+                <p>Her paket yanında başkalarını getirir. Aşağıdaki her kare, sindresorhus/np projesine kurulan bir paket.</p>
+                <p class="key"><i class="own"></i>Doğrudan eklenen <i class="pulled"></i>Peşinden gelen</p>
+            </div>
+            <div id="field" role="img" aria-label="35 doğrudan paket, toplamda en az 237 pakete dönüşüyor"></div>
+        </section>
+
+        <section class="product" id="land-product">
+            <h3>Raporu açtığında nereye bakacağını bilirsin</h3>
+            <p>Ne kadar yer kapladığı, en ağır paket ve önce uğraşman gerekenler tek ekranda.</p>
+            <img src="preview.jpg" width="1920" height="1200" loading="lazy" alt="Trimly genel bakış ekranı: paket sayısı, kurulum boyutu, grafik ve öncelikli bulgular">
+            <dl class="verdict-rules">
+                <div><dt><span class="chip removable">Çıkarılabilir</span></dt><dd>Node.js aynı işi yapıyor. Yerine yazacağın kod gösterilir.</dd></div>
+                <div><dt><span class="chip review">İncele</span></dt><dd>Belki gereksiz. Neden şüphelendiğimiz yazar, karar senin.</dd></div>
+                <div><dt><span class="chip">Gerekli</span></dt><dd>Çıkarman için bir sebep bulunamadı.</dd></div>
+            </dl>
+        </section>
+
+        <section class="faq" id="land-limits">
+            <h3>Kullanmadan önce</h3>
+            <details><summary>Yapay zekâ mı kullanıyor?</summary><p>Hayır. Kararlar sabit kurallardan gelir, aynı kod aynı sonucu alır.</p></details>
+            <details><summary>Kodumu değiştiriyor mu?</summary><p>Hayır. Yalnızca rapor verir ve depodaki kodu çalıştırmaz.</p></details>
+            <details><summary>Neleri incelemiyor?</summary><p>Özel depoları, monorepo'ları ve geliştirme bağımlılıklarını (devDependencies). Mimariyi de değerlendirmez.</p></details>
+        </section>
+
         <section class="closing">
-            <h3>Projende ne taşıdığını gör</h3>
+            <h3>Projende ne taşıdığını gör.</h3>
             <button type="button" id="endStart" class="cta">Projeni analiz et</button>
         </section>
     </div>
