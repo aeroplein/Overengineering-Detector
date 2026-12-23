@@ -1,5 +1,7 @@
 # Overengineering Detector
 
+> **This is the first version.** The project has been rebuilt as **[Trimly](https://github.com/aeroplein/trimly)**: paste a GitHub link and it shows which npm dependencies you can remove, with evidence from the code.
+
 A full‑stack application that analyses a project's technology stack and scores it for **over‑engineering** or **under‑engineering**. It provides:
 
 - A **RESTful JSON API** built with **Express** (Node.js).
