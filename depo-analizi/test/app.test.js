@@ -43,3 +43,24 @@ test("rate limit", async () => {
     const limited = await call([pkg({})], undefined, 11);
     assert.deepEqual([limited.status, limited.json.error.code], [429, "RATE_LIMITED"]);
 });
+
+test("health check, total limit and busy server", async () => {
+    let release;
+    const gate = new Promise(resolve => { release = resolve; });
+    const app = createApp({ fetchRepo: () => gate.then(() => []), rateLimit: 10, totalLimit: 3, maxActive: 1, trustProxy: 1 });
+    const server = app.listen(0);
+    const base = `http://localhost:${server.address().port}`;
+    const post = ip => fetch(`${base}/api/reports`, { method: "POST", headers: { "content-type": "application/json", "x-forwarded-for": ip }, body: '{"url":"https://github.com/a/b"}' });
+    try {
+        assert.equal((await fetch(`${base}/healthz`)).status, 200);
+        const first = post("1.1.1.1");
+        await new Promise(resolve => setTimeout(resolve, 100));
+        assert.equal((await post("2.2.2.2")).status, 503);
+        release();
+        assert.equal((await first).status, 422);
+        assert.equal((await post("3.3.3.3")).status, 422);
+        assert.equal((await post("4.4.4.4")).status, 429);
+    } finally {
+        server.close();
+    }
+});

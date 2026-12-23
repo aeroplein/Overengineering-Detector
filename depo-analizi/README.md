@@ -2,6 +2,13 @@
 
 Node.js 22 ve üstü. `npm install && npm start`, sonra http://localhost:3002. Testler: `npm test`.
 
+## Yayınlama (Render)
+Kökteki `render.yaml` ücretsiz bir web servisi tanımlar: Render'da **New > Blueprint** ile bu depoyu ve `depo-analizi` branch'ini seçin. Her commit'te testler çalışır, geçerse yayınlanır.
+
+- Ücretsiz servis boşta kalınca uyur; ilk açılış yaklaşık bir dakika sürebilir.
+- Sınırlar: kişi başı dakikada 10, toplamda 60 analiz; aynı anda 2 analiz.
+- `TRUST_PROXY`: öndeki proxy sayısı. Yerelde ayarlamayın.
+
 ## Dashboard
 Paket sayısı ve kurulum boyutu npm kayıtlarından hesaplanır; `npm install` çalıştırılmaz. Sayılar tahmindir: kilit dosyası ve peer bağımlılıklar hesaba katılmaz. `+` eksik veri demektir.
 

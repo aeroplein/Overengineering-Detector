@@ -10,16 +10,23 @@ import { alternatives, replacements } from "./replacements.js";
 
 const publicDir = path.join(path.dirname(fileURLToPath(import.meta.url)), "../public");
 
-export function createApp({ fetchRepo = download, measure = measureTree, rateLimit = 10 } = {}) {
+export function createApp({ fetchRepo = download, measure = measureTree, rateLimit = 10, totalLimit = 60, maxActive = 2, trustProxy = false } = {}) {
     const app = express();
     const hits = new Map();
+    const cache = new Map();
+    let all = [];
+    let active = 0;
     app.disable("x-powered-by");
+    // Behind a host's proxy the client address comes from X-Forwarded-For.
+    app.set("trust proxy", trustProxy);
     app.use((req, res, next) => {
         res.set("X-Content-Type-Options", "nosniff");
         res.set("Content-Security-Policy", "default-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; frame-ancestors 'none'");
         next();
     });
     app.use(express.static(publicDir));
+
+    app.get("/healthz", (req, res) => res.send("ok"));
 
     app.get("/api/rules", (req, res) => {
         res.json({
@@ -32,18 +39,28 @@ export function createApp({ fetchRepo = download, measure = measureTree, rateLim
         const now = Date.now();
         for (const [ip, times] of hits) if (times.at(-1) < now - 60_000) hits.delete(ip);
         const recent = (hits.get(req.ip) ?? []).filter(t => t > now - 60_000);
-        if (recent.length >= rateLimit) return next(new AppError("RATE_LIMITED", 429, "Çok fazla istek. Bir dakika sonra tekrar deneyin."));
+        all = all.filter(t => t > now - 60_000);
+        // The total cap holds even if client addresses are wrong or forged.
+        if (recent.length >= rateLimit || all.length >= totalLimit) return next(new AppError("RATE_LIMITED", 429, "Çok fazla istek. Bir dakika sonra tekrar deneyin."));
         hits.set(req.ip, [...recent, now]);
+        all.push(now);
         next();
     }
 
     app.post("/api/reports", limit, express.json({ limit: "2kb" }), async (req, res) => {
         const location = parseRepoUrl(req.body?.url);
-        const { dependencies, ...report } = analyze(await fetchRepo(location), location.dir);
-        const { weights, totals } = await measure(dependencies);
-        const items = report.items.map(item => ({ ...item, weight: weights[item.name] ?? null }));
-        const name = `${location.owner}/${location.repo}${location.dir ? ` (${location.dir})` : ""}`;
-        res.json({ ...report, repo: name, items, totals, insights: insights(items, totals) });
+        // An unpacked archive lives in memory, so only a few run at once.
+        if (active >= maxActive) throw new AppError("BUSY", 503, "Sunucu şu an meşgul. Birkaç saniye sonra tekrar deneyin.");
+        active++;
+        try {
+            const { dependencies, ...report } = analyze(await fetchRepo(location), location.dir);
+            const { weights, totals } = await measure(dependencies, { cache });
+            const items = report.items.map(item => ({ ...item, weight: weights[item.name] ?? null }));
+            const name = `${location.owner}/${location.repo}${location.dir ? ` (${location.dir})` : ""}`;
+            res.json({ ...report, repo: name, items, totals, insights: insights(items, totals) });
+        } finally {
+            active--;
+        }
     });
 
     app.use((error, req, res, next) => {

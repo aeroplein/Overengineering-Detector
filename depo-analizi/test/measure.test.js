@@ -42,3 +42,10 @@ test("stops at the package limit and says so", async () => {
     const result = await measure({ a: "^1.0.0" }, { fetchImpl, maxPackages: 1 });
     assert.equal(result.weights.a.complete, false);
 });
+test("a shared cache avoids asking the registry twice", async () => {
+    const cache = new Map();
+    await measure({ a: "^1.0.0" }, { fetchImpl, cache });
+    calls.length = 0;
+    const again = await measure({ a: "^1.0.0" }, { fetchImpl, cache });
+    assert.deepEqual([again.weights.a.bytes, calls.length], [110, 0]);
+});

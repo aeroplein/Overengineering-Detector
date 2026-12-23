@@ -9,6 +9,16 @@ function target(name, spec) {
     return { name, range: spec };
 }
 
+const CACHE_TTL = 3_600_000;
+const CACHE_SIZE = 1000;
+
+// Keep only what the walk needs, so a cached entry stays small.
+function trim(data) {
+    const versions = Object.fromEntries(Object.entries(data.versions ?? {}).map(([version, m]) =>
+        [version, { dependencies: m.dependencies, optionalDependencies: m.optionalDependencies, os: m.os, cpu: m.cpu, dist: { unpackedSize: m.dist?.unpackedSize } }]));
+    return { "dist-tags": data["dist-tags"], versions };
+}
+
 function pick(packument, range) {
     const versions = Object.keys(packument.versions ?? {});
     const tagged = packument["dist-tags"]?.[range || "latest"];
@@ -18,7 +28,7 @@ function pick(packument, range) {
 
 // Walks the dependency tree using registry metadata only: nothing is installed or run.
 // Peer dependencies are not followed, so the numbers are an estimate.
-export async function measure(dependencies, { fetchImpl = fetch, maxPackages = 800, timeout = 20_000 } = {}) {
+export async function measure(dependencies, { fetchImpl = fetch, maxPackages = 800, timeout = 20_000, cache = new Map() } = {}) {
     const signal = AbortSignal.timeout(timeout);
     const packuments = new Map();
     const nodes = new Map();
@@ -39,11 +49,16 @@ export async function measure(dependencies, { fetchImpl = fetch, maxPackages = 8
 
     function packument(name) {
         if (!packuments.has(name)) {
-            packuments.set(name, limited(async () => {
+            const hit = cache.get(name);
+            packuments.set(name, hit && hit.expires > Date.now() ? Promise.resolve(hit.data) : limited(async () => {
                 const response = await fetchImpl(REGISTRY + name.replace("/", "%2F"), {
                     signal, headers: { accept: "application/vnd.npm.install-v1+json" }
                 });
-                return response.ok ? response.json() : null;
+                if (!response.ok) return null;
+                const data = trim(await response.json());
+                if (cache.size >= CACHE_SIZE) cache.delete(cache.keys().next().value);
+                cache.set(name, { data, expires: Date.now() + CACHE_TTL });
+                return data;
             }).catch(() => null));
         }
         return packuments.get(name);
