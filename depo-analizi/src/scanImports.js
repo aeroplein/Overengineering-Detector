@@ -98,7 +98,9 @@ function scanFile(file, ast) {
         } else if (node.type === "CallExpression" && node.callee.type === "Import" && literal(node.arguments[0]) !== null) {
             add(literal(node.arguments[0]), node, "dynamic");
         } else if (isRequire(node) && !handled.has(node)) {
+            const before = usages.length;
             add(literal(node.arguments[0]), node, "namespace");
+            if (usages.length > before) usages.at(-1).refs.push({ line: node.loc.start.line, call: false, args: [] });
         }
     });
 

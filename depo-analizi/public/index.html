@@ -9,25 +9,69 @@
 </head>
 <body>
     <header>
-        <p class="brand">Overengineering Detector</p>
         <h1>Depo analizi</h1>
-        <p>GitHub deposunu okur, hangi bağımlılıkların çıkarılabileceğini koddaki kanıtıyla raporlar.</p>
         <form id="form" novalidate>
-            <label for="url">GitHub depo linki</label>
-            <div class="row">
-                <input id="url" type="url" inputmode="url" autocomplete="off" placeholder="https://github.com/sahip/depo" required>
-                <button type="submit">Analiz et</button>
-            </div>
+            <label for="url" class="sr">GitHub depo linki</label>
+            <input id="url" type="url" inputmode="url" autocomplete="off" placeholder="https://github.com/sahip/depo" required>
+            <button type="submit">Analiz et</button>
         </form>
     </header>
-    <main>
-        <p id="status" role="status" aria-live="polite"></p>
-        <section id="report" hidden>
-            <div class="title"><h2 id="repo"></h2><p id="summary"></p></div>
-            <p id="warning" class="warning" hidden></p>
-            <p id="skipped" class="warning" hidden></p>
-            <ul id="items"></ul>
+    <p id="status" role="status" aria-live="polite"></p>
+
+    <main id="intro">
+        <section class="panel">
+            <h2>Araç neye bakar?</h2>
+            <p>Deponun kökündeki <code>package.json</code> ve JavaScript / TypeScript dosyaları okunur. Kod çalıştırılmaz.</p>
+            <table>
+                <thead><tr><th>Sıra</th><th>Koşul</th><th>Karar</th></tr></thead>
+                <tbody>
+                    <tr><td>1</td><td>İçe aktarım yok, <code>scripts</code> içinde de geçmiyor</td><td><span class="chip review">İncele</span></td></tr>
+                    <tr><td>2</td><td>Tüm kullanımların Node'da karşılığı var</td><td><span class="chip removable">Çıkarılabilir</span></td></tr>
+                    <tr><td>3</td><td>Adıyla alınan tek öğe, tek yerde kullanılıyor</td><td><span class="chip review">İncele</span></td></tr>
+                    <tr><td>4</td><td>Diğer her durum</td><td><span class="chip">Gerekli</span></td></tr>
+                </tbody>
+            </table>
         </section>
+        <section class="panel">
+            <h2>Kapsam ve sınırlar</h2>
+            <table>
+                <thead><tr><th>Konu</th><th>Bu sürümde</th></tr></thead>
+                <tbody>
+                    <tr><td>Depo</td><td>Herkese açık, en çok 20 MB arşiv ve 2000 kaynak dosya</td></tr>
+                    <tr><td>Bağımlılıklar</td><td>Kökteki <code>dependencies</code>; <code>devDependencies</code> kapsam dışı</td></tr>
+                    <tr><td>Monorepo</td><td>Desteklenmiyor</td></tr>
+                    <tr><td>Okunmayan dosyalar</td><td><code>.vue</code>, <code>.svelte</code>, <code>.astro</code>, bozuk ya da 1 MB üstü; raporda listelenir</td></tr>
+                </tbody>
+            </table>
+            <button type="button" id="example" class="secondary">expressjs/express ile dene</button>
+        </section>
+        <section class="panel wide">
+            <h2>Tanınan Node karşılıkları</h2>
+            <table>
+                <thead><tr><th>Paket</th><th>Şimdiki kod</th><th>Yerine</th><th>Node</th></tr></thead>
+                <tbody>
+                    <tr><td><code>uuid</code></td><td><code>import { v4 } from "uuid";<br>const id = v4();</code></td><td><code>const id = crypto.randomUUID();</code></td><td>14.17+</td></tr>
+                    <tr><td><code>node-fetch</code></td><td><code>import fetch from "node-fetch";<br>const res = await fetch(url);</code></td><td><code>const res = await fetch(url);</code></td><td>18+</td></tr>
+                    <tr><td><code>mkdirp</code></td><td><code>await mkdirp(dir);</code></td><td><code>await fs.mkdir(dir, { recursive: true });</code></td><td>10.12+</td></tr>
+                    <tr><td><code>rimraf</code></td><td><code>await rimraf("dist");</code></td><td><code>await fs.rm("dist", { recursive: true, force: true });</code></td><td>14.14+</td></tr>
+                </tbody>
+            </table>
+        </section>
+    </main>
+
+    <main id="report" hidden>
+        <div class="title"><h2 id="repo"></h2><p id="meta"></p></div>
+        <div id="filters" class="stats" role="group" aria-label="Karara göre filtrele"></div>
+        <p id="warning" class="warning" hidden></p>
+        <p id="skipped" class="warning" hidden></p>
+        <div class="split">
+            <div class="panel list">
+                <div class="head" aria-hidden="true"><span>Bağımlılık</span><span>Dosya</span><span>Kullanım</span><span>Karar</span></div>
+                <ul id="items"></ul>
+                <p id="none" hidden>Bu filtrede bağımlılık yok.</p>
+            </div>
+            <aside id="detail" class="panel" aria-live="polite"></aside>
+        </div>
     </main>
     <script src="app.js"></script>
 </body>
