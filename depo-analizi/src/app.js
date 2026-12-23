@@ -1,4 +1,5 @@
 import express from "express";
+import { createHash } from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { analyze } from "./analyze.js";
@@ -27,6 +28,12 @@ export function createApp({ fetchRepo = download, measure = measureTree, rateLim
     app.use(express.static(publicDir));
 
     app.get("/healthz", (req, res) => res.send("ok"));
+    // TEMP diagnostic: counts and short hashes only.
+    app.get("/diag", (req, res) => {
+        const h = v => createHash("sha256").update(String(v)).digest("hex").slice(0, 6);
+        const chain = String(req.headers["x-forwarded-for"] ?? "").split(",").map(x => x.trim());
+        res.json({ hops: chain.length, chain: chain.map(h), ip: h(req.ip), cf: req.headers["cf-connecting-ip"] ? h(req.headers["cf-connecting-ip"]) : null, forgedSurvives: chain.includes("10.9.9.9") });
+    });
 
     app.get("/api/rules", (req, res) => {
         res.json({
