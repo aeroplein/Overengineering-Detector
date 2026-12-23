@@ -12,8 +12,8 @@ Kapsam dışı: üyelik, karar kurallarında değişiklik, yeni bağımlılık, 
 - **C. Ayrı rehber sayfası:** kolay, ama okurken araç görünmez.
 
 ## 1. Karşılama ekranı
-- Başlık: **Projende gereksiz paket var mı?**
-- Metin: "GitHub linkini ver. Kodunu okuyup hangi paketi çıkarabileceğini koddaki kanıtıyla gösterelim."
+- Başlık: **Projen gereğinden ağır mı?**
+- Metin: "GitHub linkini ver. Paketlerinin ne kadar yük getirdiğini, hangisini çıkarabileceğini ve kodda nerede kullandığını gösterelim."
 - Üç adım: **Linki yapıştır** → **Kararı gör** → **Koddaki kanıta bak**
 - Not: "Üyelik yok. Depodaki kod çalıştırılmaz."
 - Düğmeler: **Araca geç** (ana) ve **Nasıl çalışır?** (araca geçip turu başlatır)

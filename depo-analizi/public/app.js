@@ -300,7 +300,19 @@ function show(data) {
     renderList();
     renderOverview();
     setView("overview");
-    remember(data);
+}
+
+// Rejects with a message that can be shown to the visitor as it is.
+async function requestReport(url) {
+    try {
+        const response = await fetch("/api/reports", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ url }) });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error.message);
+        return data;
+    } catch (error) {
+        if (error instanceof TypeError || error instanceof SyntaxError) throw new Error("Sunucuya ulaşılamadı. Tekrar deneyin.");
+        throw error;
+    }
 }
 
 $("form").addEventListener("submit", async event => {
@@ -322,14 +334,13 @@ $("form").addEventListener("submit", async event => {
     button.disabled = true;
     status.textContent = "Depo inceleniyor, paket boyutları hesaplanıyor…";
     try {
-        const response = await fetch("/api/reports", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ url }) });
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.error.message);
+        const data = await requestReport(url);
         status.textContent = "";
         show(data);
+        remember(data);
     } catch (error) {
         status.className = "error";
-        status.textContent = error instanceof TypeError || error instanceof SyntaxError ? "Sunucuya ulaşılamadı. Tekrar deneyin." : error.message;
+        status.textContent = error.message;
     } finally {
         button.disabled = false;
     }
