@@ -13,7 +13,7 @@ export const replacements = {
         text: "yerleşik fetch",
         minNode: "18.0.0",
         matches: (usages, textByFile) => all(usages, u => !u.subpath && u.kind === "default")
-            && usages.every(u => !/\.buffer\(|\.body\.pipe|\bagent\s*:/.test(textByFile.get(u.file) ?? ""))
+            && usages.every(u => !/\.buffer\(|\.body\.(pipe|on)\b|\bagent\s*:/.test(textByFile.get(u.file) ?? ""))
     },
     "mkdirp": {
         text: "fs.mkdir(path, { recursive: true })",

@@ -85,6 +85,8 @@ function scanFile(file, ast) {
                     add(source, node, name === "default" ? "default" : "named", name === "default" ? null : name, spec.local.name);
                 }
             }
+        } else if (node.type === "TSImportEqualsDeclaration" && node.moduleReference.expression) {
+            add(node.moduleReference.expression.value, node, "namespace", null, node.id.name);
         } else if ((node.type === "ExportAllDeclaration" || node.type === "ExportNamedDeclaration") && node.source) {
             add(node.source.value, node, "namespace");
         } else if (node.type === "VariableDeclarator" && isRequire(node.init)) {
@@ -118,7 +120,7 @@ export function scanImports(files) {
     const usages = [];
     const unparsed = [];
     for (const file of files) {
-        if (UNSUPPORTED.test(file.path)) unparsed.push(file);
+        if (file.text === null || UNSUPPORTED.test(file.path)) unparsed.push(file);
         else if (PARSEABLE.test(file.path)) {
             try {
                 usages.push(...scanFile(file, parseFile(file)));

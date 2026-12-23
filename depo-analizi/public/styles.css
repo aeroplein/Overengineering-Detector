@@ -1,0 +1,31 @@
+* { box-sizing: border-box; }
+body { margin: 0; font: 400 16px/1.6 "Instrument Sans", system-ui, sans-serif; color: #14263f; background: linear-gradient(160deg, #f4f6f8, #c9d1db) fixed; min-height: 100vh; }
+header { padding: 40px max(20px, calc((100% - 880px) / 2)) 48px; color: #fff; background: radial-gradient(700px 400px at 85% 10%, #6c829b, transparent 70%), linear-gradient(135deg, #14263f, #2f4568 55%, #53697f); }
+.brand { margin: 0 0 32px; font-weight: 600; font-size: 14px; }
+h1, h2 { font-family: "Bodoni Moda", serif; font-weight: 500; margin: 0 0 8px; }
+h1 { font-size: clamp(36px, 7vw, 52px); }
+form { margin-top: 28px; }
+label { display: block; font-weight: 600; margin-bottom: 8px; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; }
+input, button { font: inherit; border-radius: 8px; padding: 12px 16px; border: 0; }
+input { flex: 1 1 260px; min-width: 0; color: #14263f; }
+button { background: #fff; color: #14263f; font-weight: 600; cursor: pointer; }
+button:disabled { opacity: .65; cursor: wait; }
+:focus-visible { outline: 3px solid #9fb0c4; outline-offset: 2px; }
+main { max-width: 920px; margin: 0 auto; padding: 24px 20px 64px; overflow-wrap: anywhere; }
+#status:empty { display: none; }
+.error { color: #8a1c1c; font-weight: 600; }
+.title { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px; }
+.warning { background: #fff4d6; border-radius: 8px; padding: 12px 16px; }
+ul { list-style: none; margin: 16px 0 0; padding: 0; background: #fff; border-radius: 14px; box-shadow: 0 20px 50px rgba(20, 38, 63, .14); }
+ul:empty { display: none; }
+li { display: grid; grid-template-columns: 170px minmax(0, 1fr) auto; gap: 16px; padding: 20px 24px; border-bottom: 1px solid #e8ecf1; align-items: start; }
+li:last-child { border-bottom: 0; }
+h3 { margin: 0; font-size: 16px; }
+li p { margin: 0 0 4px; color: #4a5b70; }
+li p.replacement { color: #14263f; font-weight: 500; }
+li p.evidence { font: 13px/1.8 ui-monospace, monospace; white-space: pre-wrap; }
+.chip { font-size: 13px; font-weight: 600; padding: 4px 12px; border-radius: 6px; background: #e8ecf1; color: #2f4568; }
+.chip.removable { background: #2f4568; color: #fff; }
+.chip.review { background: #fff4d6; color: #6b4a00; }
+@media (max-width: 600px) { li { grid-template-columns: minmax(0, 1fr) auto; } li > div { grid-column: 1 / -1; grid-row: 2; } li > .chip { grid-column: 2; grid-row: 1; } }

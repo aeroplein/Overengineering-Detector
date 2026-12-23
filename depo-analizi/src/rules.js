@@ -23,7 +23,7 @@ function evidenceOf(usages) {
 
 function judge(name, usages, { scripts, engines, unparsed, textByFile }) {
     const inScripts = mentions(scripts, name);
-    const inUnparsed = unparsed.some(f => f.text.includes(name));
+    const inUnparsed = unparsed.some(f => f.text === null || f.text.includes(name));
     const result = (verdict, reason, replacement = null) => ({ name, verdict, reason, replacement, evidence: evidenceOf(usages) });
 
     if (!usages.length && !inScripts) {

@@ -10,7 +10,7 @@ export const LIMITS = {
     timeout: 30_000
 };
 
-const WANTED = /(\.(c|m)?(j|t)sx?|\.vue|\.svelte|\.astro)$|^package\.json$/i;
+const WANTED = /(\.(c|m)?(j|t)sx?|\.vue|\.svelte|\.astro)$|(^|\/)package\.json$/i;
 const SKIPPED = /(^|\/)node_modules\//;
 
 const badUrl = () => new AppError("BAD_URL", 400, "Bağlantı https://github.com/sahip/depo biçiminde olmalı.");
@@ -57,12 +57,16 @@ function readEntries(buffer, limits) {
             strict: true,
             onReadEntry: entry => {
                 const path = entry.path.split("/").slice(1).join("/");
-                if (failed || entry.type !== "File" || entry.size > limits.file || SKIPPED.test(path) || !WANTED.test(path)) {
+                if (failed || entry.type !== "File" || SKIPPED.test(path) || !WANTED.test(path)) {
                     return entry.resume();
                 }
                 if (files.length >= limits.files) {
                     failed = true;
                     reject(tooLarge());
+                    return entry.resume();
+                }
+                if (entry.size > limits.file) {
+                    files.push({ path, text: null });
                     return entry.resume();
                 }
                 const chunks = [];

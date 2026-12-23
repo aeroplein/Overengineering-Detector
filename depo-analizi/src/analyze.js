@@ -17,7 +17,8 @@ export function analyze(files) {
     if (!isObject(pkg) || [pkg.dependencies, pkg.scripts].some(v => v !== undefined && !isObject(v))) throw badPackage();
     if (pkg.workspaces) throw new AppError("MONOREPO", 422, "Çalışma alanlı (monorepo) depolar henüz desteklenmiyor.");
 
-    const sources = files.filter(f => f !== manifest);
+    const sources = files.filter(f => f !== manifest && !/(^|\/)package\.json$/.test(f.path));
+    const skippedPackages = files.filter(f => f !== manifest && /(^|\/)package\.json$/.test(f.path)).map(f => f.path);
     const { usages, unparsed } = scanImports(sources);
-    return buildReport(pkg, usages, unparsed, new Map(sources.map(f => [f.path, f.text])));
+    return { ...buildReport(pkg, usages, unparsed, new Map(sources.map(f => [f.path, f.text]))), skippedPackages };
 }
