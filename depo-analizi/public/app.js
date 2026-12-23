@@ -338,3 +338,14 @@ $("search").addEventListener("input", renderList);
 for (const button of $("views").children) button.addEventListener("click", () => setView(button.dataset.view));
 $("samples").replaceChildren(...SAMPLES.map(([name, note]) => repoRow(name, note)));
 renderRecent();
+
+function cells(values) {
+    const tr = el("tr");
+    tr.append(...values.map(([text, className]) => el("td", text, className)));
+    return tr;
+}
+
+fetch("/api/rules").then(response => response.json()).then(rules => {
+    $("exact").replaceChildren(...rules.exact.map(r => cells([[r.name, "mono"], [r.before, "mono"], [r.after, "mono"], [r.minNode]])));
+    $("similar").replaceChildren(...rules.similar.map(r => cells([[r.name, "mono"], [r.text, "mono"], [r.note, "reason"]])));
+}).catch(() => {});

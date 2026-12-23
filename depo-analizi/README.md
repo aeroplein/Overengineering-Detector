@@ -9,9 +9,10 @@ Alt klasör için `.../tree/dal/klasör` linki verilebilir.
 
 ## Kararlar (ilk eşleşen)
 1. **İncele:** içe aktarım yok ve `scripts` içinde adı geçmiyor.
-2. **Çıkarılabilir:** tüm kullanımlar Node'un kendi özelliğiyle karşılanıyor (`uuid` v4, `node-fetch`, `mkdirp`, `rimraf`).
-3. **İncele:** adıyla içe aktarılan tek öğe, tek yerde kullanılıyor.
-4. **Gerekli:** diğer her durum.
+2. **Çıkarılabilir:** tüm kullanımlar Node'un kendi özelliğiyle birebir karşılanıyor (`uuid` v4, `node-fetch`, `mkdirp`, `rimraf`, `isarray`, `object-assign`, `has`, `hasown`, `strip-ansi`, `abort-controller`).
+3. **İncele:** benzeri hazır ama davranışı farklı (`axios`, `request`, `dotenv`, `nodemon`, `chalk`, `glob`, `moment`, `lodash.isequal`, `left-pad`, `body-parser`).
+4. **İncele:** adıyla içe aktarılan tek öğe, tek yerde kullanılıyor.
+5. **Gerekli:** diğer her durum.
 
 ## Bilinen sınırlar
 - Yalnızca herkese açık depolar, kökteki `package.json` ve `dependencies`.

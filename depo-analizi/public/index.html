@@ -39,6 +39,7 @@
                 <ol>
                     <li><b>İncele:</b> içe aktarım yok, <code>scripts</code> içinde de geçmiyor.</li>
                     <li><b>Çıkarılabilir:</b> tüm kullanımların Node'da karşılığı var.</li>
+                    <li><b>İncele:</b> benzeri hazır ama davranışı farklı.</li>
                     <li><b>İncele:</b> adıyla alınan tek öğe, tek yerde kullanılıyor.</li>
                     <li><b>Gerekli:</b> diğer her durum.</li>
                 </ol>
@@ -62,15 +63,15 @@
                     <tbody id="recent"></tbody>
                 </table>
             </div>
-            <div class="bar"><h2>Tanınan Node karşılıkları</h2></div>
+            <div class="bar"><h2>Birebir karşılığı olanlar (Çıkarılabilir)</h2></div>
             <table>
-                <thead><tr><th>Paket</th><th>Yerine</th><th>En düşük Node</th></tr></thead>
-                <tbody>
-                    <tr><td><code>uuid</code> (yalnızca v4)</td><td><code>crypto.randomUUID()</code></td><td>14.17</td></tr>
-                    <tr><td><code>node-fetch</code></td><td><code>fetch(url)</code></td><td>18</td></tr>
-                    <tr><td><code>mkdirp</code></td><td><code>fs.mkdir(dir, { recursive: true })</code></td><td>10.12</td></tr>
-                    <tr><td><code>rimraf</code></td><td><code>fs.rm(path, { recursive: true, force: true })</code></td><td>14.14</td></tr>
-                </tbody>
+                <thead><tr><th>Paket</th><th>Şimdiki kod</th><th>Yerine</th><th>En düşük Node</th></tr></thead>
+                <tbody id="exact"></tbody>
+            </table>
+            <div class="bar"><h2>Benzeri olanlar (İncele)</h2></div>
+            <table>
+                <thead><tr><th>Paket</th><th>Benzeri</th><th>Fark</th></tr></thead>
+                <tbody id="similar"></tbody>
             </table>
         </main>
 

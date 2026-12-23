@@ -6,6 +6,7 @@ import { insights } from "./insights.js";
 import { measure as measureTree } from "./measure.js";
 import { AppError } from "./errors.js";
 import { fetchRepo as download, parseRepoUrl } from "./fetchRepo.js";
+import { alternatives, replacements } from "./replacements.js";
 
 const publicDir = path.join(path.dirname(fileURLToPath(import.meta.url)), "../public");
 
@@ -19,6 +20,13 @@ export function createApp({ fetchRepo = download, measure = measureTree, rateLim
         next();
     });
     app.use(express.static(publicDir));
+
+    app.get("/api/rules", (req, res) => {
+        res.json({
+            exact: Object.entries(replacements).map(([name, r]) => ({ name, before: r.before, after: r.after, minNode: r.minNode })),
+            similar: Object.entries(alternatives).map(([name, r]) => ({ name, text: r.text, note: r.note }))
+        });
+    });
 
     function limit(req, res, next) {
         const now = Date.now();

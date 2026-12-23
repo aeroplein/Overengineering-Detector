@@ -1,5 +1,5 @@
 import semver from "semver";
-import { replacements } from "./replacements.js";
+import { alternatives, replacements } from "./replacements.js";
 
 const escape = text => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const mentions = (text, name) => new RegExp(`(^|[^\\w@/-])${escape(name)}($|[^\\w-])`).test(text);
@@ -21,7 +21,17 @@ function evidenceOf(usages) {
     return [...seen.values()].slice(0, 10);
 }
 
-function judge(name, usages, { scripts, engines, unparsed, textByFile }) {
+function satisfiesMinimum(dependencies, requirement) {
+    if (!requirement) return true;
+    const [name, minimum] = requirement;
+    try {
+        return Object.hasOwn(dependencies, name) && semver.gte(semver.minVersion(dependencies[name]), minimum);
+    } catch {
+        return false;
+    }
+}
+
+function judge(name, usages, { scripts, engines, dependencies, unparsed, textByFile }) {
     const inScripts = mentions(scripts, name);
     const inUnparsed = unparsed.some(f => f.text === null || f.text.includes(name));
     const result = (verdict, reason, replacement = null) => ({ name, verdict, reason, replacement, evidence: evidenceOf(usages) });
@@ -36,6 +46,11 @@ function judge(name, usages, { scripts, engines, unparsed, textByFile }) {
         return result("removable", `Kullanımların tümü Node'un kendi özelliğiyle karşılanabiliyor.${version}`, { text: entry.text, minNode: entry.minNode });
     }
 
+    const similar = Object.hasOwn(alternatives, name) ? alternatives[name] : null;
+    if (similar && (!similar.minNode || supportsNode(engines, similar.minNode)) && satisfiesMinimum(dependencies, similar.requires)) {
+        return result("review", `Benzeri var: ${similar.text}. ${similar.note}`, { text: similar.text, minNode: similar.minNode ?? null, partial: true });
+    }
+
     const single = usages.length === 1 && usages[0].kind === "named" && usages[0].refs.length === 1;
     if (single && !inScripts && !inUnparsed) {
         return result("review", `Yalnızca ${usages[0].name} öğesi, tek bir yerde kullanılıyor.`);
@@ -47,7 +62,7 @@ function judge(name, usages, { scripts, engines, unparsed, textByFile }) {
 }
 
 export function buildReport(pkgJson, usages, unparsed, textByFile) {
-    const context = { scripts: Object.values(pkgJson.scripts ?? {}).join("\n"), engines: pkgJson.engines, unparsed, textByFile };
+    const context = { scripts: Object.values(pkgJson.scripts ?? {}).join("\n"), engines: pkgJson.engines, dependencies: pkgJson.dependencies ?? {}, unparsed, textByFile };
     const order = { removable: 0, review: 1, required: 2 };
     const items = Object.keys(pkgJson.dependencies ?? {})
         .map(name => judge(name, usages.filter(u => u.pkg === name), context))

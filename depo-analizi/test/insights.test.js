@@ -12,10 +12,10 @@ test("picks replaceable, heavy, wide, unused and dotenv, at most four", () => {
         item("big", { uses: 1, weight: { packages: 2, bytes: 730, complete: true } }),
         item("wide", { weight: { packages: 65, bytes: 10, complete: true } }),
         item("ghost", { verdict: "review", uses: 0, files: 0 }),
-        item("dotenv", { uses: 1 })
+        item("dotenv", { verdict: "review", uses: 1, reason: "r", replacement: { text: "--env-file", partial: true } })
     ];
     assert.deepEqual(kinds(insights(items, totals)), [["uuid", "removable"], ["big", "heavy"], ["wide", "wide"], ["ghost", "unused"]]);
-    assert.deepEqual(kinds(insights([item("dotenv")], totals)), [["dotenv", "native"]]);
+    assert.deepEqual(kinds(insights([item("dotenv", { verdict: "review", reason: "r", replacement: { text: "--env-file", partial: true } })], totals)), [["dotenv", "native"]]);
 });
 test("no weight, no weight claims", () => {
     assert.deepEqual(insights([item("x", { uses: 1, weight: null })], { packages: 0, bytes: 0, complete: false }), []);

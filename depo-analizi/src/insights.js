@@ -24,7 +24,8 @@ export function insights(items, totals) {
     for (const item of items.filter(i => i.verdict === "review" && i.files === 0)) {
         add(item, "unused", `${item.name}: kodda bulunamadı`, "Ayar dosyaları da kullanmıyorsa silinebilir.");
     }
-    const dotenv = items.find(i => i.name === "dotenv" && i.files > 0);
-    if (dotenv) add(dotenv, "native", "dotenv: Node'da benzeri var", "Node 20.6 ve üstünde --env-file aynı işi görür; davranış farkını kontrol edin.");
+    for (const item of items.filter(i => i.replacement?.partial)) {
+        add(item, "native", `${item.name}: benzeri hazır`, item.reason);
+    }
     return list.slice(0, 4);
 }
