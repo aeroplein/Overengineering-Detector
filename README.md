@@ -1,25 +1,54 @@
 # Overengineering Detector
 
-> **This is the legacy version.** I built it in a few days as a course project. The new version is **[Trimly](https://github.com/aeroplein/trimly)** ([live site](https://trimly-5gwt.onrender.com)): it reads a GitHub repository and shows which npm dependencies you can remove. New work happens there.
+**Does your tech stack match the size of your project?** Describe a project, pick its technologies, and get a clear verdict: too heavy, too thin, or a good fit, with the reasons behind it.
 
-You describe a project (scale and daily users), pick its technologies from a list, and the app tells you whether the stack is too heavy, too thin, or about right.
+A full-stack web app with a REST API, a PostgreSQL database and a rule-based scoring engine.
 
 ![A personal project with Kubernetes, rated highly overengineered](docs/screenshot.png)
 
+> **Legacy version.** This began as a university course project. Its successor is **[Trimly](https://github.com/aeroplein/trimly)** ([live site](https://trimly-5gwt.onrender.com)), which reads a real GitHub repository and shows which npm dependencies it could drop. New development happens there.
+
+## Tech stack
+
+| Layer | Technology |
+|---|---|
+| Backend | Node.js, Express 5, Zod |
+| Database | PostgreSQL |
+| Authentication | JWT in an HttpOnly cookie, bcrypt |
+| Frontend | HTML, CSS and JavaScript, no framework |
+| API documentation | OpenAPI 3, Swagger UI |
+| Tests | Node.js test runner |
+
 ## Features
 
-- Register and log in (JWT in an HttpOnly cookie, passwords hashed with bcrypt)
-- Create, edit and delete projects
-- Analyze a project, with flags, recommendations and a saved history
-- What-if simulation that does not save anything
-- Compare two projects
-- Knowledge base with a short description of each technology
-- Admin page to manage the technology list
-- Swagger UI for the API
+- **Analysis:** a score, a risk level, the rules that were triggered, and a recommendation for each one
+- **What-if simulation:** change the scale or user count and see the new result without saving it
+- **Comparison:** put two projects side by side
+- **History:** every saved analysis stays on a timeline
+- **Knowledge base:** what each technology is good for, its risks and its alternatives
+- **Admin panel:** manage the technology catalog, protected by role
 
-**Built with:** Node.js, Express 5, PostgreSQL, and plain HTML, CSS and JavaScript.
+## Engineering highlights
 
-## How the result is decided
+- **One source of truth for the verdict.** The evaluation, badge, risk level and flags all come from the same list of rule results, so they cannot disagree.
+- **Consistency is tested, not assumed.** One test runs about 140,000 combinations of technologies, scale and traffic and fails on any contradiction.
+- **Explainable results.** The rules are fixed and documented. The same input always gives the same answer.
+- **Private by default.** Every project query is limited to its owner, and all values reach the database as query parameters.
+- **All-or-nothing saves.** An analysis and its flags and recommendations are written in one database transaction.
+
+## What changed in the latest version
+
+After the course, the project got a full review. These were the main problems and fixes:
+
+| Before | After |
+|---|---|
+| A fixed limit for every project, so a stack that suits a large enterprise was rated "Highly overengineered" | The stack is compared with a range that depends on scale and traffic |
+| The badge could say "High Risk" while the text said "acceptable" | One verdict, shared by every part of the result |
+| The documented install steps failed | Reproducible install with a lockfile, checked against a new database |
+| The tests needed a running database and changed the local `.env` | The tests run on their own and leave local files alone |
+| An invalid id caused a server error | Clear `400` responses, and JSON for every error |
+
+## How scoring works
 
 Every technology has a complexity weight from 1 to 10. The sum should stay inside a range that depends on the project:
 
@@ -42,9 +71,23 @@ The **mismatch score** is the distance from a fitting stack:
 
 All rules are listed in [EXPLAIN.md](EXPLAIN.md#10-scoring-and-analysis-engine-backendsrcservicesscoringservicejs).
 
-**Keep in mind:** the weights and limits are my own estimates, not measurements, and the app only knows what you tick. That is the main reason Trimly reads the code instead.
+**Limits of this approach:** the weights are my own estimates, not measurements, and the app only knows what the user selects. That lesson led to Trimly, which looks at the code itself.
 
-## Setup
+## Architecture
+
+```mermaid
+flowchart LR
+    UI["Frontend<br/>HTML, CSS, JS"] -->|REST and cookie| R["Express routes"]
+    R --> M["Auth and id checks"]
+    M --> C["Controllers<br/>input validation"]
+    C --> S["Services"]
+    S --> E["Scoring engine<br/>no database access"]
+    S --> DB[("PostgreSQL")]
+```
+
+The scoring engine is a set of plain functions with no database access, which is why it can be tested in isolation.
+
+## Getting started
 
 You need Node.js 20 or later and PostgreSQL.
 
@@ -89,7 +132,7 @@ You need Node.js 20 or later and PostgreSQL.
 npm test
 ```
 
-The tests need no database. They cover the scoring rules and the settings file. One of them goes through thousands of technology combinations and checks that the evaluation, badge, risk level and flags never contradict each other.
+18 tests cover the scoring rules, the result text and the settings file. They need no database.
 
 ## API
 
@@ -126,7 +169,7 @@ backend/
   test/
 frontend/          index.html, app.js, styles.css
 sql_scripts/       tables, seed data, descriptions
-EXPLAIN.md         study notes on how the code works
+EXPLAIN.md         a detailed walkthrough of the code
 ```
 
 ## Database
