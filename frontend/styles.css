@@ -773,15 +773,6 @@ textarea:focus {
     line-height: 1.45;
 }
 
-.aiExplanation {
-    margin: 0;
-    border-left: 3px solid var(--accent);
-    padding: 10px 12px;
-    background: rgba(255, 253, 250, 0.72);
-    color: #514760;
-    line-height: 1.5;
-}
-
 .plainExplanation,
 .deltaLegend {
     margin: 0 0 12px;
@@ -1032,4 +1023,9 @@ textarea:focus {
 .workspace.adminMode #projectTechnologiesPanel,
 .workspace.adminMode #analysisPanel {
     display: none !important;
+}
+
+/* A word instead of a number, so it needs a smaller size to fit its tile. */
+#verdictLabel {
+    font-size: 17px;
 }

@@ -6,7 +6,8 @@ import fs from "fs";
 import crypto from "crypto";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const envPath = path.resolve(__dirname, "../../.env");
+// ENV_FILE lets the tests use a temporary file instead of the real .env.
+const envPath = process.env.ENV_FILE || path.resolve(__dirname, "../../.env");
 const envExamplePath = path.resolve(__dirname, "../../.env.example");
 
 // Automatically ensure a JWT_SECRET is present and secure

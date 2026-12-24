@@ -1,9 +1,11 @@
+// Largest value of a PostgreSQL INTEGER column.
+const maxInteger = 2147483647;
 const validScales = new Set(["Personal", "Startup", "Enterprise"]);
 const validVisibilities = new Set(["private", "public"]);
 
 export const isPositiveInteger = (value) => {
     const numberValue = Number(value);
-    return Number.isInteger(numberValue) && numberValue > 0;
+    return Number.isInteger(numberValue) && numberValue > 0 && numberValue <= maxInteger;
 };
 
 export const validateAuthPayload = ({ email, password } = {}) => {
@@ -40,8 +42,8 @@ export const validateProjectPayload = ({
     }
 
     const userCount = Number(daily_users);
-    if (!Number.isInteger(userCount) || userCount < 0) {
-        return "Daily users must be a whole number greater than or equal to 0.";
+    if (!Number.isInteger(userCount) || userCount < 0 || userCount > maxInteger) {
+        return `Daily users must be a whole number between 0 and ${maxInteger}.`;
     }
 
     if (!validScales.has(scale)) {
@@ -83,6 +85,12 @@ export const validateTechnologyIds = (technologyIds) => {
     }
 
     return null;
+};
+
+// Every what-if field is optional: a missing one falls back to the saved project.
+export const validateWhatIfPayload = ({ daily_users = 0, scale = "Personal", technologyIds = [] } = {}) => {
+    return validateProjectPayload({ name: "What-if", daily_users, scale })
+        || validateTechnologyIds(technologyIds);
 };
 
 export const normalizeTechnologyIds = (technologyIds) => technologyIds.map((id) => Number(id));

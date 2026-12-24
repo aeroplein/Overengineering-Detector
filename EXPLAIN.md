@@ -10,27 +10,27 @@ For a developer learning the project for the first time, here is the recommended
 
 ### Phase 1: Database & Data Model (The Foundation)
 Start here to understand what resources exist in the application (Users, Projects, Technologies, and Analysis Results) and how they relate to each other.
-* **[sql_scripts/tables.sql](file:///c:/Users/pelin/Downloads/OverEngineeringDetector_swagger_fixed_port3001/OverEngineeringDetector/sql_scripts/tables.sql)**: Defines the PostgreSQL schema. Pay attention to how `projects` tie to `users`, how `project_technologies` links projects to technologies, and how `analysis_results` maps back to projects.
-* **[sql_scripts/populate_data.sql](file:///c:/Users/pelin/Downloads/OverEngineeringDetector_swagger_fixed_port3001/OverEngineeringDetector/sql_scripts/populate_data.sql)**: Shows some seed data for technologies to understand how weight and attributes are structured.
+* **[sql_scripts/tables.sql](sql_scripts/tables.sql)**: Defines the PostgreSQL schema. Pay attention to how `projects` tie to `users`, how `project_technologies` links projects to technologies, and how `analysis_results` maps back to projects.
+* **[sql_scripts/populate_data.sql](sql_scripts/populate_data.sql)**: Shows some seed data for technologies to understand how weight and attributes are structured.
 
 ### Phase 2: Backend Core (Architecture & Flow)
 Next, follow how the Express web server bootstraps, defines its routes, uses middlewares, and delegates request handling to controllers.
-* **[backend/src/config/](file:///c:/Users/pelin/Downloads/OverEngineeringDetector_swagger_fixed_port3001/OverEngineeringDetector/backend/src/config/)**: `env.js` and `db.js` configure environment variables and initialize the PostgreSQL client pool.
-* **[backend/src/server.js](file:///c:/Users/pelin/Downloads/OverEngineeringDetector_swagger_fixed_port3001/OverEngineeringDetector/backend/src/server.js)**: The entry point of the backend app. It mounts static files, configures Swagger UI, and registers routes.
-* **[backend/src/middleware/authMiddleware.js](file:///c:/Users/pelin/Downloads/OverEngineeringDetector_swagger_fixed_port3001/OverEngineeringDetector/backend/src/middleware/authMiddleware.js)**: Implements JWT verification to protect project and analysis API endpoints.
-* **[backend/src/routes/](file:///c:/Users/pelin/Downloads/OverEngineeringDetector_swagger_fixed_port3001/OverEngineeringDetector/backend/src/routes/)**: Houses routes (`authRoutes.js`, `projectRoutes.js`, `technologyRoutes.js`, and `analysisRoutes.js`) linking endpoints to specific controllers.
-* **[backend/src/controllers/](file:///c:/Users/pelin/Downloads/OverEngineeringDetector_swagger_fixed_port3001/OverEngineeringDetector/backend/src/controllers/)**: Handlers for parsing payloads, request validation, and calling service layer functions (e.g., `projectController.js` and `analysisController.js`).
+* **[backend/src/config/](backend/src/config/)**: `env.js` and `db.js` configure environment variables and initialize the PostgreSQL client pool.
+* **[backend/src/server.js](backend/src/server.js)**: The entry point of the backend app. It mounts static files, configures Swagger UI, and registers routes.
+* **[backend/src/middleware/authMiddleware.js](backend/src/middleware/authMiddleware.js)**: Implements JWT verification to protect project and analysis API endpoints.
+* **[backend/src/routes/](backend/src/routes/)**: Houses routes (`authRoutes.js`, `projectRoutes.js`, `technologyRoutes.js`, and `analysisRoutes.js`) linking endpoints to specific controllers.
+* **[backend/src/controllers/](backend/src/controllers/)**: Handlers for parsing payloads, request validation, and calling service layer functions (e.g., `projectController.js` and `analysisController.js`).
 
 ### Phase 3: The Brain (Scoring & Analysis Services)
 This is where the actual business logic lives. This layer performs database queries, evaluates project scale/complexity, calculates overengineering metrics, and generates reports.
-* **[backend/src/services/authService.js](file:///c:/Users/pelin/Downloads/OverEngineeringDetector_swagger_fixed_port3001/OverEngineeringDetector/backend/src/services/authService.js)** & **[projectService.js](file:///c:/Users/pelin/Downloads/OverEngineeringDetector_swagger_fixed_port3001/OverEngineeringDetector/backend/src/services/projectService.js)**: Handles registration/login (using bcrypt) and CRUD operations for projects.
-* **[backend/src/services/scoringService.js](file:///c:/Users/pelin/Downloads/OverEngineeringDetector_swagger_fixed_port3001/OverEngineeringDetector/backend/src/services/scoringService.js)**: Maps daily users and project scale to a target complexity value and calculates if selected technologies exceed it.
-* **[backend/src/services/analysisService.js](file:///c:/Users/pelin/Downloads/OverEngineeringDetector_swagger_fixed_port3001/OverEngineeringDetector/backend/src/services/analysisService.js)**: Orchestrates the entire analysis process: runs the scoring algorithm, flags specific issues, and saves the final result (along with suggestions) to the database.
+* **[backend/src/services/authService.js](backend/src/services/authService.js)** & **[projectService.js](backend/src/services/projectService.js)**: Handles registration/login (using bcrypt) and CRUD operations for projects.
+* **[backend/src/services/scoringService.js](backend/src/services/scoringService.js)**: Maps daily users and project scale to a target complexity value and calculates if selected technologies exceed it.
+* **[backend/src/services/analysisService.js](backend/src/services/analysisService.js)**: Orchestrates the entire analysis process: runs the scoring algorithm, flags specific issues, and saves the final result (along with suggestions) to the database.
 
 ### Phase 4: Frontend (User Interface & Interaction)
 Finally, look at how the user interacts with the API through the client web application.
-* **[frontend/index.html](file:///c:/Users/pelin/Downloads/OverEngineeringDetector_swagger_fixed_port3001/OverEngineeringDetector/frontend/index.html)**: Contains the single-page application structure.
-* **[frontend/app.js](file:///c:/Users/pelin/Downloads/OverEngineeringDetector_swagger_fixed_port3001/OverEngineeringDetector/frontend/app.js)**: Manages state, handles DOM updates, logs in/out users, and triggers analyses or what-if simulations against the backend.
+* **[frontend/index.html](frontend/index.html)**: Contains the single-page application structure.
+* **[frontend/app.js](frontend/app.js)**: Manages state, handles DOM updates, logs in/out users, and triggers analyses or what-if simulations against the backend.
 
 ---
 
@@ -126,7 +126,7 @@ app.get("/openapi.json", (req, res) => {
 `openApiSpec` is a large, static JavaScript object that follows the **OpenAPI 3.0.3 specification** format. It fully describes the structure of your backend API.
 
 #### 2. Where is it imported from?
-It is defined in and exported from **[backend/src/docs/openapiSpec.js](file:///c:/Users/pelin/Downloads/OverEngineeringDetector_swagger_fixed_port3001/OverEngineeringDetector/backend/src/docs/openapiSpec.js)**.
+It is defined in and exported from **[backend/src/docs/openapiSpec.js](backend/src/docs/openapiSpec.js)**.
 
 #### 3. What does it contain?
 * **Info & Metadata**: The title of the API, descriptions, contact specs, and target server URLs (`http://localhost:3000`, `http://localhost:3001`).
@@ -264,7 +264,7 @@ This is a **Role-Based Access Control (RBAC) middleware**. While `authenticateTo
 We implemented security updates and crash-prevention safeguards in both the backend and frontend:
 
 ### 1. Environment Configurations & JWT Secret Setup
-* **Action**: Created **[backend/.env](file:///c:/Users/pelin/Downloads/OverEngineeringDetector_swagger_fixed_port3001/OverEngineeringDetector/backend/.env)** by copying `.env.example` and populating it with a cryptographically strong, random, and secret 256-bit string for `JWT_SECRET`.
+* **Action**: Created `backend/.env` by copying `.env.example` and populating it with a cryptographically strong, random, and secret 256-bit string for `JWT_SECRET`.
 * **Benefit**: Ensures that JSON Web Tokens generated by the app cannot be forged or guessed by attackers in any deployed environment.
 
 ### 2. Safe Token Extraction (`backend/src/middleware/authMiddleware.js`)
@@ -303,7 +303,7 @@ We implemented security updates and crash-prevention safeguards in both the back
 The application connects the projects page to a specific user through a secure, end-to-end flow from the browser to the PostgreSQL database. Here is exactly how that process works step-by-step:
 
 ### Step 1: User Login & Session Persistence
-1. The user logs in via the login form in [app.js](file:///c:/Users/pelin/Downloads/OverEngineeringDetector_swagger_fixed_port3001/OverEngineeringDetector/frontend/app.js) by sending a request to `POST /auth/login`.
+1. The user logs in via the login form in [app.js](frontend/app.js) by sending a request to `POST /auth/login`.
 2. On success, the backend generates a JWT containing the user's `id`, `email`, and `role`, and sends it back to the browser inside an **HTTP-only cookie** named `token`.
 3. The frontend stores basic non-sensitive user info (such as email and role) in `localStorage` to reflect the logged-in UI state.
 
@@ -312,18 +312,18 @@ The application connects the projects page to a specific user through a secure, 
 2. Because the API request is configured with `credentials: "same-origin"`, the browser automatically includes the HTTP-only `token` cookie in the request headers.
 
 ### Step 3: Middleware Authentication (`authenticateToken`)
-1. The routes in [projectRoutes.js](file:///c:/Users/pelin/Downloads/OverEngineeringDetector_swagger_fixed_port3001/OverEngineeringDetector/backend/src/routes/projectRoutes.js#L17-L28) are protected using the `authenticateToken` middleware:
+1. The routes in [projectRoutes.js](backend/src/routes/projectRoutes.js) are protected using the `authenticateToken` middleware:
    ```javascript
    router.get("/projects", authenticateToken, getAllProjectsController);
    ```
-2. The request first passes through [authenticateToken](file:///c:/Users/pelin/Downloads/OverEngineeringDetector_swagger_fixed_port3001/OverEngineeringDetector/backend/src/middleware/authMiddleware.js#L32-L46):
+2. The request first passes through [authenticateToken](backend/src/middleware/authMiddleware.js):
    * It extracts the token using `extractToken(req)`.
    * It verifies the token using `jwt.verify(token, getJwtSecret())`.
    * Upon successful verification, it extracts the user's payload (including the user's database `id`) and attaches it to the request object as `req.user` (i.e., `req.user = decoded;`).
    * It calls `next()` to proceed.
 
 ### Step 4: Controller Extracts User ID
-1. Control reaches [getAllProjectsController](file:///c:/Users/pelin/Downloads/OverEngineeringDetector_swagger_fixed_port3001/OverEngineeringDetector/backend/src/controllers/projectController.js#L33-L41) in [projectController.js](file:///c:/Users/pelin/Downloads/OverEngineeringDetector_swagger_fixed_port3001/OverEngineeringDetector/backend/src/controllers/projectController.js):
+1. Control reaches [getAllProjectsController](backend/src/controllers/projectController.js) in [projectController.js](backend/src/controllers/projectController.js):
    ```javascript
    export const getAllProjectsController = async (req, res) => {
        try {
@@ -335,7 +335,7 @@ The application connects the projects page to a specific user through a secure, 
 2. The controller extracts the user's unique database ID from `req.user.id` and passes it to the service layer.
 
 ### Step 5: Database Filtering (Service Layer)
-1. The service function [getAllProjects](file:///c:/Users/pelin/Downloads/OverEngineeringDetector_swagger_fixed_port3001/OverEngineeringDetector/backend/src/services/projectService.js#L17-L42) in [projectService.js](file:///c:/Users/pelin/Downloads/OverEngineeringDetector_swagger_fixed_port3001/OverEngineeringDetector/backend/src/services/projectService.js) issues a SQL query to the database:
+1. The service function [getAllProjects](backend/src/services/projectService.js) in [projectService.js](backend/src/services/projectService.js) issues a SQL query to the database:
    ```sql
    SELECT p.*, ...
    FROM projects p
@@ -354,7 +354,7 @@ The application connects the projects page to a specific user through a secure, 
 
 ## 6. PostgreSQL JSON Aggregation & `COALESCE` Explained
 
-In [projectService.js](file:///c:/Users/pelin/Downloads/OverEngineeringDetector_swagger_fixed_port3001/OverEngineeringDetector/backend/src/services/projectService.js#L17-L42), the SQL query for `getAllProjects` uses complex aggregation functions to bundle a project's selected technologies into a single database response row.
+In [projectService.js](backend/src/services/projectService.js), the SQL query for `getAllProjects` uses complex aggregation functions to bundle a project's selected technologies into a single database response row.
 
 ### What does `COALESCE` do?
 `COALESCE` is a built-in SQL function that evaluates a list of arguments in order and returns the **first non-null value** it encounters. 
@@ -509,7 +509,7 @@ If the aggregation result is `NULL` (such as for Project B), `COALESCE` replaces
 
 ## 7. Dynamic Role Assignment & Admin Promotion (backend/src/services/authService.js)
 
-The application handles user roles (e.g. `"user"`, `"admin"`) dynamically during registration and login using [getRoleForEmail](file:///c:/Users/pelin/Downloads/OverEngineeringDetector_swagger_fixed_port3001/OverEngineeringDetector/backend/src/services/authService.js#L7-L10).
+The application handles user roles (e.g. `"user"`, `"admin"`) dynamically during registration and login using [getRoleForEmail](backend/src/services/authService.js).
 
 ### What does `getRoleForEmail` do?
 It compares a user's email address with the `ADMIN_EMAIL` configured in the system environment variable (`.env`). If they match, the function assigns the user the `"admin"` role; otherwise, it assigns them the `"user"` role (or their existing role).
@@ -570,7 +570,7 @@ Here is a detailed breakdown of the pros, cons, and alternatives:
 
 #### Blueprint for Future Refactoring
 To transition this app to standard practices in the future, follow these steps:
-1. **Remove dynamic environment checks** from [authService.js](file:///c:/Users/pelin/Downloads/OverEngineeringDetector_swagger_fixed_port3001/OverEngineeringDetector/backend/src/services/authService.js):
+1. **Remove dynamic environment checks** from [authService.js](backend/src/services/authService.js):
    * Remove the `getRoleForEmail` function entirely.
    * In `registerUser`, set the default insert role parameter to a static `'user'`.
    * In `loginUser`, read `user.role` straight from the database row and sign it into the JWT token without executing any `UPDATE` statements.
@@ -588,7 +588,7 @@ To transition this app to standard practices in the future, follow these steps:
 
 ## 8. User Registration & Parameter Syntaxes (backend/src/services/authService.js)
 
-The [registerUser](file:///c:/Users/pelin/Downloads/OverEngineeringDetector_swagger_fixed_port3001/OverEngineeringDetector/backend/src/services/authService.js#L12-L32) function manages user registration. It utilizes two key patterns: JavaScript parameter destructuring and parameterized SQL queries.
+The [registerUser](backend/src/services/authService.js) function manages user registration. It utilizes two key patterns: JavaScript parameter destructuring and parameterized SQL queries.
 
 ### 1. Object Destructuring Syntax `{ email, password }`
 Instead of taking individual positional arguments (like `registerUser(email, password)`), the function takes a single object and destructures it in the parameter list:
@@ -629,7 +629,7 @@ const existingUser = await pool.query(
 
 ### 4. Cryptographic Password Hashing (`bcrypt.hash`)
 
-In [authService.js](file:///c:/Users/pelin/Downloads/OverEngineeringDetector_swagger_fixed_port3001/OverEngineeringDetector/backend/src/services/authService.js#L22):
+In [authService.js](backend/src/services/authService.js):
 ```javascript
 const passwordHash = await bcrypt.hash(password, 10);
 ```
@@ -713,98 +713,56 @@ graph TD
 
 ## 10. Scoring and Analysis Engine (`backend/src/services/scoringService.js`)
 
-This file contains the core algorithmic "brain" of the application. It evaluates a project's scale, daily active users, and selected technologies, scoring them to detect architectural alignment, overengineering, or underengineering.
+This file compares the weight of the selected technologies with what the project needs, and decides whether the stack is too heavy, too thin, or fitting. The rules are fixed; no AI model is involved.
 
-### 1. Complexity Requirements calculation
+### 1. The fitting range
 
-The system first defines a baseline **necessary complexity** targeting the project's profile:
+Every technology has a `complexity_weight` from 1 to 10. Their sum is the **stack weight**. Each scale has a range that the stack weight should stay in:
 
-```javascript
-const requiredComplexityByScale = {
-    Personal: 0,
-    Startup: 12,
-    Enterprise: 25
-};
-```
+| Scale | Lightest | Heaviest |
+|---|---|---|
+| Personal | 0 | 25 |
+| Startup | 12 | 45 |
+| Enterprise | 25 | 75 |
 
-This base complexity is increased dynamically if the project has high traffic volume:
-* **User count >= 10,000 daily users:** Adds `+12` to required complexity.
-* **User count >= 1,000 daily users:** Adds `+6` to required complexity.
+Traffic moves both ends of the range: `+6` from 1,000 daily users, `+12` from 10,000.
 
----
+A technology that is listed under two categories (TypeScript is both Frontend and Language) counts once.
 
-### 2. Scoring Pipeline (`calculateScores`)
+### 2. Signals
 
-When scoring a project's stack, the engine performs the following calculations:
+`findSignals` applies the rules. Each rule that finds something returns a flag name and points. Scores, flags and recommendations are all built from this one list.
 
-```mermaid
-graph TD
-    A[Start: Selected Stack] --> B[1. Calculate Category Weights]
-    B -->|Sum weights for Frontend, Backend, Infra| C[2. Assess Penalty Points]
-    C -->|Check project scale mismatch & heavy infra usage| D[3. Compare Stack Score with Target baseline]
-    D --> E[4. Calculate final Underengineering / Overengineering metrics]
-    E --> F[End: Return total score & complexity direction]
-```
+| Flag | Points | Condition |
+|---|---|---|
+| `CONTEXT_MISMATCH` | Weight above the range | The stack is heavier than the range allows |
+| `MICROSERVICE_DELUSION` | 10 | Personal project with Kubernetes |
+| `CLOUD_OVERKILL` | 6 | Infrastructure weighs more than the application, and the stack is not too thin |
+| `RESUME_DRIVEN_DEVELOPMENT` | 5 | More than 6 / 10 / 15 technologies for Personal / Startup / Enterprise |
+| `FRONTEND_FRAMEWORK_OVERLOAD` | 5 per extra framework | Two or more of React, Vue, Angular, Svelte (Next.js counts as React) |
+| `INFRASTRUCTURE_OVERLOAD` | 4 | Personal project with two or more DevOps or cloud tools |
+| `PREMATURE_OPTIMIZATION` | 4 per tool | Under 100 daily users with Kubernetes, AWS, GCP, Azure or Redis |
+| `THIN_STACK_FOR_SCALE` | Weight below the range | 1 to 19 points missing |
+| `UNDERENGINEERED_FOR_SCALE` | Weight below the range | 20 or more points missing |
 
-#### Category Weight Summaries:
-The selected technologies are grouped, and their individual `complexity_weight` values are summed:
-* **Frontend Score:** Accumulates weights from categories `["frontend", "mobile"]`.
-* **Backend Score:** Accumulates weights from categories `["backend", "language", "database", "cache"]`.
-* **Infrastructure Score:** Accumulates weights from categories `["devops", "cloud"]`.
-* **Stack Score:** The sum of all three category scores.
+The last two are underengineering points, the others are overengineering points.
 
-#### Penalty Scoring (Complexity Misfit):
-The engine levies penalty points if the stack matches specific patterns:
-1. **Personal Project Overload:** If scale is `Personal` and technologies count $> 6$, penalty `+5`.
-2. **Startup Scale Base Overhead:** If scale is `Startup` and stack has any technologies, penalty `+4`.
-3. **Premature Heavy Tooling:** If daily active users $< 100$, each heavy tool used (e.g. `Kubernetes`, `AWS`, `GCP`, `Azure`, `Redis`) adds a penalty of `+4`.
-4. **Unbalanced Infrastructure:** If `Infrastructure Score` exceeds the sum of `Frontend Score + Backend Score`, penalty `+6` (flagging an overbuild of DevOps relative to app features).
+### 3. The verdict
 
-#### Underengineering Evaluation:
-* `underengineering_score` = `Math.max(necessary_complexity - stack_score, 0)`
-* Represents how far the current stack falls short of the baseline requirements for a project of this scale and traffic.
+`total_score` is the larger of the two sums. It is the distance from a fitting stack, so **0 means the stack fits**. `getVerdict` turns it into one result, and the evaluation text, the badge and the risk level all read from that result:
 
-#### Total Complexity Direction:
-* If the `underengineering_score` is greater than the total accumulated `penalty_score`, the project's direction is flagged as `"underengineering"`.
-* Otherwise, it is flagged as `"overengineering"`.
-* **Total Score:** `stack_score` + `penalty_score` + `underengineering_score`.
+| `total_score` | Evaluation | Badge | Risk |
+|---|---|---|---|
+| 0 | Reasonable stack. | Balanced | Low |
+| 1 to 9 | Slightly thin / slightly complex but acceptable. | Acceptable | Low |
+| 10 to 19 | Possibly underengineered / overengineered. | Underengineered / Overengineered | Medium |
+| 20 or more | Underengineered for the project scale. / Highly overengineered. | Underengineered / Overengineered | High |
 
----
+With no technologies selected the project is **Not rated**.
 
-### 3. Flag Detection (`generateFlags`)
+Flag severity uses the same limits (LOW below 10, MEDIUM below 20, then HIGH), so a flag never sounds worse than the verdict.
 
-The engine checks the stack for specific anti-patterns, raising flags of varying severity:
+### 4. Recommendations and suggestions
 
-| Flag Name | Severity | Condition |
-|-----------|----------|-----------|
-| `MICROSERVICE_DELUSION` | **HIGH** | Scale is `Personal` and `Infrastructure Score` $\ge 10$. |
-| `RESUME_DRIVEN_DEVELOPMENT` | **MEDIUM** | Total technologies selected $> 8$. |
-| `CLOUD_OVERKILL` | **LOW** | `Infrastructure Score` $>$ `Frontend Score + Backend Score`. |
-| `PREMATURE_OPTIMIZATION` | **HIGH** | Daily active users $< 100$ and heavy tools (e.g., `Kubernetes`, `Redis`) are selected. |
-| `FRONTEND_FRAMEWORK_OVERLOAD` | **MEDIUM** | 3 or more frontend/mobile frameworks selected. |
-| `INFRASTRUCTURE_OVERLOAD` | **HIGH** | Scale is `Personal` and 2 or more DevOps/Cloud tools are selected. |
-| `CONTEXT_MISMATCH` | **HIGH** | Accumulated `penalty_score` $\ge 10$. |
-| `UNDERENGINEERED_FOR_SCALE` | **HIGH** | `underengineering_score` $\ge 20$. |
-| `THIN_STACK_FOR_SCALE` | **MEDIUM** | `underengineering_score` $\ge 10$. |
-
----
-
-### 4. Recommendation Mapping (`generateRecommendations`)
-
-Each active flag maps directly to actionable advice (e.g., *"Avoid distributed infrastructure for a personal-scale project"* or *"Delay Kubernetes, Redis, or cloud complexity until user traffic requires it"*). If no flags are raised, it defaults to a positive confirmation that the stack is reasonable.
-
----
-
-### 5. Badge Status Levels (`generateBadge`)
-
-A status badge is assigned to summarize the evaluation tone:
-* **Underengineered (Tone: danger/warning):** Underengineering score is $\ge 10$.
-* **High Risk (Tone: danger):** One or more high-severity flags are active.
-* **Overengineered (Tone: warning):** Penalty score $\ge 10$ or total score $\ge 55$.
-* **Balanced (Tone: info/neutral):** Total score $\ge 20$ without high risk.
-* **Lean (Tone: success):** Compact stack suitable for simple contexts.
-
----
-
-
-
+* `generateRecommendations` gives one sentence per flag. For a thin stack it names the missing layers (backend, database, deployment).
+* `generateSuggestions` offers alternatives only when the stack is overengineered by 10 points or more, and only for tools that weigh 7 or more.

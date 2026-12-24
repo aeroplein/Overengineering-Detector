@@ -12,8 +12,11 @@ import {
     authenticateToken,
     authorizeAdmin
 } from "../middleware/authMiddleware.js";
+import { validateId } from "../middleware/validateId.js";
 
 const router = express.Router();
+
+router.param("id", validateId);
 
 router.get("/knowledge/technologies", authenticateToken, getKnowledgeTechnologiesController);
 router.get("/technologies/:id", authenticateToken, getTechnologyByIdController);

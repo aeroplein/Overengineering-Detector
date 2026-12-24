@@ -5,6 +5,7 @@ import {
     getAnalysisHistory,
     runWhatIfAnalysis
 } from "../services/analysisService.js";
+import { isPositiveInteger, validateWhatIfPayload } from "../utils/validators.js";
 
 export const analyzeProjectController = async (req, res) => {
     try {
@@ -57,6 +58,11 @@ export const getAnalysisDashboardController = async (req, res) => {
 
 export const runWhatIfAnalysisController = async (req, res) => {
     try {
+        const validationError = validateWhatIfPayload(req.body);
+        if (validationError) {
+            return res.status(400).json({ error: validationError });
+        }
+
         const result = await runWhatIfAnalysis(req.params.projectId, req.user.id, req.body || {});
 
         if (!result) {
@@ -74,8 +80,8 @@ export const compareProjectsController = async (req, res) => {
     try {
         const { leftProjectId, rightProjectId } = req.query;
 
-        if (!leftProjectId || !rightProjectId) {
-            return res.status(400).json({ error: "leftProjectId and rightProjectId are required." });
+        if (!isPositiveInteger(leftProjectId) || !isPositiveInteger(rightProjectId)) {
+            return res.status(400).json({ error: "leftProjectId and rightProjectId must be positive integers." });
         }
 
         const comparison = await compareProjects(leftProjectId, rightProjectId, req.user.id);

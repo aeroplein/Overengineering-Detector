@@ -42,8 +42,7 @@ const els = {
     scoreDashboard: document.querySelector("#scoreDashboard"),
     overallScore: document.querySelector("#overallScore"),
     necessaryComplexity: document.querySelector("#necessaryComplexity"),
-    complexityGapLabel: document.querySelector("#complexityGapLabel"),
-    overengineeringPercent: document.querySelector("#overengineeringPercent"),
+    verdictLabel: document.querySelector("#verdictLabel"),
     riskLevel: document.querySelector("#riskLevel"),
     scoreBreakdownFrame: document.querySelector("#scoreBreakdownFrame"),
     overengineeringFrame: document.querySelector("#overengineeringFrame"),
@@ -365,48 +364,25 @@ const saveSelectedTechnologies = async () => {
     return technologies;
 };
 
-const getRiskLevel = ({ total_score }, flags) => {
-    if (flags.some((flag) => flag.severity === "HIGH") || total_score >= 55) {
-        return "High";
-    }
-
-    if (flags.some((flag) => flag.severity === "MEDIUM") || total_score >= 35) {
-        return "Medium";
-    }
-
-    return "Low";
-};
-
 const calculateDashboardMetrics = (result) => {
-    const scores = result.scores;
-    const penalty = Number(scores.penalty_score || 0);
-    const underengineering = Number(scores.underengineering_score || 0);
-    const total = Number(scores.total_score || 0);
-    const implemented = Number(scores.stack_score || Math.max(total - penalty - underengineering, 0));
-    const necessary = Number(scores.necessary_complexity || Math.max(total - penalty, 0));
-    const direction = scores.complexity_direction || (underengineering > penalty ? "underengineering" : "overengineering");
-    const gapScore = direction === "underengineering" ? underengineering : penalty;
-    const denominator = Math.max(necessary, total, gapScore, 1);
-    const gapPercent = Math.round((gapScore / denominator) * 100);
+    const { scores } = result;
+    const isUnder = scores.complexity_direction === "underengineering";
 
     return {
-        total,
-        implemented,
-        necessary,
-        penalty,
-        underengineering,
-        gapScore,
-        gapPercent,
-        direction,
-        riskLevel: getRiskLevel(scores, result.flags)
+        implemented: scores.stack_score,
+        gapScore: scores.total_score,
+        gapPercent: Math.round((scores.total_score / Math.max(scores.stack_score + scores.total_score, 1)) * 100),
+        shortLabel: isUnder ? "Under" : "Over",
+        longLabel: isUnder ? "Underengineering" : "Overengineering"
     };
 };
 
 const renderCharts = (result, metrics) => {
-    els.scoreBreakdownFrame.classList.toggle("emptyChart", metrics.total === 0 && metrics.gapScore === 0);
-    els.overengineeringFrame.classList.toggle("emptyChart", metrics.total === 0 && metrics.gapScore === 0);
+    const isEmpty = metrics.implemented === 0;
+    els.scoreBreakdownFrame.classList.toggle("emptyChart", isEmpty);
+    els.overengineeringFrame.classList.toggle("emptyChart", isEmpty);
 
-    if (metrics.total === 0 && metrics.gapScore === 0) {
+    if (isEmpty) {
         els.scoreBreakdownFrame.innerHTML = "";
         els.overengineeringFrame.innerHTML = "";
         return;
@@ -416,19 +392,14 @@ const renderCharts = (result, metrics) => {
         result.scores.frontend_score,
         result.scores.backend_score,
         result.scores.infrastructure_score,
-        metrics.direction === "underengineering" ? metrics.underengineering : metrics.penalty
+        metrics.gapScore
     ];
-    const labels = [
-        "Frontend",
-        "Backend",
-        "Infra",
-        metrics.direction === "underengineering" ? "Under" : "Over"
-    ];
+    const labels = ["Frontend", "Backend", "Infra", metrics.shortLabel];
     const colors = ["#4f7f8f", "#7d6ab3", "#b48a4c", "#b85b5b"];
     const maxValue = Math.max(...values, 1);
     const implemented = metrics.implemented;
     const gap = metrics.gapScore;
-    const gapDegrees = Math.round((gap / Math.max(implemented + gap, 1)) * 360);
+    const gapDegrees = Math.round(metrics.gapPercent * 3.6);
 
     els.scoreBreakdownFrame.innerHTML = `
         <div class="barChart" role="img" aria-label="Score breakdown">
@@ -448,12 +419,12 @@ const renderCharts = (result, metrics) => {
         <div class="ringChart" style="--gap-deg: ${gapDegrees}deg" role="img" aria-label="Complexity gap">
             <div class="ringCenter">
                 <strong>${escapeHtml(metrics.gapPercent)}%</strong>
-                <span>${escapeHtml(metrics.direction === "underengineering" ? "Under" : "Over")}</span>
+                <span>${escapeHtml(metrics.shortLabel)}</span>
             </div>
         </div>
         <div class="ringLegend">
             <span><i class="implementedKey"></i>Implemented ${escapeHtml(implemented)}</span>
-            <span><i class="gapKey"></i>${escapeHtml(metrics.direction === "underengineering" ? "Underengineering" : "Overengineering")} ${escapeHtml(gap)}</span>
+            <span><i class="gapKey"></i>${escapeHtml(metrics.longLabel)} ${escapeHtml(gap)}</span>
         </div>
     `;
 };
@@ -462,13 +433,11 @@ const renderDashboard = (result) => {
     const metrics = calculateDashboardMetrics(result);
 
     els.scoreDashboard.classList.remove("hidden");
-    els.overallScore.textContent = metrics.total;
-    els.necessaryComplexity.textContent = metrics.necessary;
-    els.complexityGapLabel.textContent =
-        metrics.direction === "underengineering" ? "Underengineering" : "Overengineering";
-    els.overengineeringPercent.textContent = `${metrics.gapPercent}%`;
-    els.riskLevel.textContent = metrics.riskLevel;
-    els.riskLevel.dataset.risk = metrics.riskLevel.toLowerCase();
+    els.overallScore.textContent = result.scores.total_score;
+    els.necessaryComplexity.textContent = `${result.scores.stack_score} / ${result.scores.necessary_complexity}-${result.scores.maximum_complexity}`;
+    els.verdictLabel.textContent = result.badge.label;
+    els.riskLevel.textContent = result.risk_level;
+    els.riskLevel.dataset.risk = result.risk_level.toLowerCase();
 
     renderCharts(result, metrics);
 };
@@ -500,7 +469,11 @@ const loadDashboardDetails = async () => {
         return null;
     }
 
-    const dashboard = await api(`/analysis/${state.selectedProjectId}/dashboard`);
+    const projectId = state.selectedProjectId;
+    const dashboard = await api(`/analysis/${projectId}/dashboard`);
+    if (projectId !== state.selectedProjectId) {
+        return null;
+    }
     renderDashboardDetails(dashboard);
     return dashboard;
 };
@@ -512,6 +485,10 @@ const resetAnalysisView = (message = "Select a project and run analysis.") => {
     els.scoreBreakdownFrame.innerHTML = "";
     els.overengineeringFrame.innerHTML = "";
     els.dashboardDetails.classList.add("hidden");
+    els.whatIfResult.classList.add("muted");
+    els.whatIfResult.textContent = "Run a what-if simulation without saving history.";
+    els.comparisonResult.classList.add("muted");
+    els.comparisonResult.textContent = "Choose another project to compare.";
     state.lastAnalysis = null;
     state.lastDashboard = null;
 };
@@ -523,12 +500,12 @@ const renderAnalysis = (result) => {
     els.analysisResult.innerHTML = `
         <strong>${escapeHtml(result.analysis.evaluation)}</strong>
         <div class="scoreGrid">
-            <div class="scoreBox"><span>Total</span><strong>${escapeHtml(result.scores.total_score)}</strong></div>
+            <div class="scoreBox"><span>Mismatch</span><strong>${escapeHtml(result.scores.total_score)}</strong></div>
             <div class="scoreBox"><span>Frontend</span><strong>${escapeHtml(result.scores.frontend_score)}</strong></div>
             <div class="scoreBox"><span>Backend</span><strong>${escapeHtml(result.scores.backend_score)}</strong></div>
             <div class="scoreBox"><span>Infra</span><strong>${escapeHtml(result.scores.infrastructure_score)}</strong></div>
         </div>
-        <p class="aiExplanation">${escapeHtml(result.ai_explanation || result.analysis.ai_explanation || "No explanation available.")}</p>
+        <p class="plainExplanation">${escapeHtml(result.explanation)}</p>
         <div class="pillList">
             ${result.flags.map((flag) => `<span class="pill">${escapeHtml(flag.flag_name)} / ${escapeHtml(flag.severity)}</span>`).join("") || `<span class="pill">NO_FLAGS</span>`}
         </div>
@@ -538,47 +515,24 @@ const renderAnalysis = (result) => {
     `;
 };
 
-const explainWhatIfResult = (result) => {
-    const direction = result.scores.complexity_direction === "underengineering"
-        ? "underengineered"
-        : "overengineered";
-
-    if (result.scores.underengineering_score > 0) {
-        return `This simulation is ${direction}: the stack is missing about ${result.scores.underengineering_score} complexity points compared with the selected scale and user count.`;
-    }
-
-    if (result.scores.penalty_score > 0) {
-        return `This simulation adds ${result.scores.penalty_score} overengineering penalty points, meaning some selected tools may be heavier than the project currently needs.`;
-    }
-
-    return "This simulation looks balanced for the selected scale, user count, and technologies.";
-};
-
 const explainComparison = (result) => {
-    const totalDelta = result.delta.total_score;
-    const overDelta = result.delta.overengineering;
-    const underDelta = result.delta.underengineering;
-    const targetName = result.right.project.name;
+    const describe = (side) => {
+        const { total_score, complexity_direction } = side.scores;
+        const reason = complexity_direction === "balanced"
+            ? "it fits its scale"
+            : `${total_score} points of ${complexity_direction}`;
+        return `${side.project.name}: ${side.evaluation} (${reason})`;
+    };
+    const delta = result.delta.total_score;
+    const conclusion = delta === 0
+        ? "Both have the same mismatch score."
+        : `${delta > 0 ? result.left.project.name : result.right.project.name} fits its own scale better.`;
 
-    const totalMeaning = totalDelta > 0
-        ? `${targetName} has ${totalDelta} more total risk points.`
-        : totalDelta < 0
-            ? `${targetName} has ${Math.abs(totalDelta)} fewer total risk points.`
-            : "Both projects have the same total risk score.";
+    if (!result.left.scores.technology_count || !result.right.scores.technology_count) {
+        return "Both projects need technologies before they can be compared.";
+    }
 
-    const overMeaning = overDelta > 0
-        ? `It is ${overDelta} points more overengineered.`
-        : overDelta < 0
-            ? `It is ${Math.abs(overDelta)} points less overengineered.`
-            : "Its overengineering penalty is the same.";
-
-    const underMeaning = underDelta > 0
-        ? `It is ${underDelta} points more underengineered, so its stack may be too thin for its context.`
-        : underDelta < 0
-            ? `It is ${Math.abs(underDelta)} points less underengineered, so it better covers its required complexity.`
-            : "Its underengineering gap is the same.";
-
-    return `${totalMeaning} ${overMeaning} ${underMeaning}`;
+    return `${describe(result.left)} ${describe(result.right)} ${conclusion}`;
 };
 
 const renderAnalysisHistory = (history) => {
@@ -592,8 +546,8 @@ const renderAnalysisHistory = (history) => {
     els.analysisHistory.innerHTML = history.map((item) => `
         <article class="historyItem">
             <strong>${escapeHtml(item.evaluation)}</strong>
-            <span>${escapeHtml(new Date(item.created_at).toLocaleString())} / score ${escapeHtml(item.total_score)}</span>
-            <p>${escapeHtml(item.ai_explanation || "No explanation saved for this run.")}</p>
+            <span>${escapeHtml(new Date(item.created_at).toLocaleString())} / mismatch ${escapeHtml(item.total_score)}</span>
+            <p>${escapeHtml((item.recommendations || []).join(" "))}</p>
         </article>
     `).join("");
 };
@@ -622,11 +576,12 @@ const renderComparisonOptions = () => {
 };
 
 const loadSelectedProjectDetails = async () => {
+    resetAnalysisView();
+
     if (!state.selectedProjectId) {
         setTechnologySelection([]);
         els.analysisHistory.classList.add("muted");
         els.analysisHistory.textContent = "No analysis loaded.";
-        resetAnalysisView();
         return;
     }
 
@@ -634,11 +589,20 @@ const loadSelectedProjectDetails = async () => {
     if (selectedProject?.technologies) {
         setTechnologySelection(selectedProject.technologies);
     }
+    if (selectedProject) {
+        els.whatIfForm.elements.daily_users.value = selectedProject.daily_users;
+        els.whatIfForm.elements.scale.value = selectedProject.scale;
+    }
+    const projectId = state.selectedProjectId;
 
     const [selectedTechnologies, history] = await Promise.all([
-        api(`/projects/${state.selectedProjectId}/technologies`),
-        api(`/analysis/${state.selectedProjectId}/history`)
+        api(`/projects/${projectId}/technologies`),
+        api(`/analysis/${projectId}/history`)
     ]);
+    // Another project was selected while this one was loading.
+    if (projectId !== state.selectedProjectId) {
+        return;
+    }
     setTechnologySelection(selectedTechnologies);
     updateSelectedProjectTechnologies(selectedTechnologies);
     renderAnalysisHistory(history);
@@ -828,7 +792,6 @@ els.projectList.addEventListener("click", (event) => {
     }
     state.selectedProjectId = Number(button.dataset.projectId);
     renderProjects();
-    resetAnalysisView("Project selected. Run analysis to update the dashboard.");
     loadSelectedProjectDetails().catch((error) => setMessage(error.message));
 });
 
@@ -962,9 +925,9 @@ els.whatIfForm.addEventListener("submit", async (event) => {
         els.whatIfResult.classList.remove("muted");
         els.whatIfResult.innerHTML = `
             <strong>${escapeHtml(result.analysis.evaluation)}</strong>
-            <p class="plainExplanation">${escapeHtml(explainWhatIfResult(result))}</p>
+            <p class="plainExplanation">${escapeHtml(result.explanation)}</p>
             <div class="scoreGrid">
-                <div class="scoreBox"><span>Total</span><strong>${escapeHtml(result.scores.total_score)}</strong></div>
+                <div class="scoreBox"><span>Mismatch</span><strong>${escapeHtml(result.scores.total_score)}</strong></div>
                 <div class="scoreBox"><span>Under</span><strong>${escapeHtml(result.scores.underengineering_score)}</strong></div>
                 <div class="scoreBox"><span>Over</span><strong>${escapeHtml(result.scores.penalty_score)}</strong></div>
                 <div class="scoreBox"><span>Badge</span><strong>${escapeHtml(result.badge.label)}</strong></div>
@@ -991,12 +954,11 @@ els.comparisonForm.addEventListener("submit", async (event) => {
                 <div class="scoreGrid">
                     <div class="scoreBox"><span>${escapeHtml(result.left.project.name)}</span><strong>${escapeHtml(result.left.scores.total_score)}</strong></div>
                     <div class="scoreBox"><span>${escapeHtml(result.right.project.name)}</span><strong>${escapeHtml(result.right.scores.total_score)}</strong></div>
-                    <div class="scoreBox"><span>Total delta</span><strong>${escapeHtml(result.delta.total_score)}</strong></div>
-                    <div class="scoreBox"><span>Overengineering delta</span><strong>${escapeHtml(result.delta.overengineering)}</strong></div>
+                    <div class="scoreBox"><span>Mismatch difference</span><strong>${escapeHtml(result.delta.total_score)}</strong></div>
+                    <div class="scoreBox"><span>Overengineering difference</span><strong>${escapeHtml(result.delta.overengineering)}</strong></div>
                 </div>
                 <p class="deltaLegend">
-                    Total delta compares overall risk score. Negative means the compared project has less total risk; positive means more total risk.
-                    Risk delta compares only overengineering penalty. Underengineering differences are explained above.
+                    A lower mismatch score is a better fit, and 0 means the stack fits. Differences are the second project minus the first.
                 </p>
             `;
             setMessage("Comparison complete.", false);
@@ -1011,6 +973,10 @@ els.exportReportButton.addEventListener("click", () => {
 
     const project = state.projects.find((item) => item.id === state.selectedProjectId);
     const reportWindow = window.open("", "_blank");
+    if (!reportWindow) {
+        setMessage("The browser blocked the report window. Allow pop-ups and try again.");
+        return;
+    }
     reportWindow.document.write(`
         <!doctype html>
         <html>
@@ -1028,7 +994,7 @@ els.exportReportButton.addEventListener("click", () => {
             <section>
                 <h2>Summary</h2>
                 <p>${escapeHtml(state.lastAnalysis.analysis.evaluation)}</p>
-                <p>Total score: ${escapeHtml(state.lastAnalysis.scores.total_score)}</p>
+                <p>Mismatch score: ${escapeHtml(state.lastAnalysis.scores.total_score)}</p>
                 <p>Badge: ${escapeHtml(state.lastAnalysis.badge?.label || "N/A")}</p>
             </section>
             <section>

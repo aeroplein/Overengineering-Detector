@@ -8,8 +8,11 @@ import {
     runWhatIfAnalysisController
 } from "../controllers/analysisController.js";
 import { authenticateToken } from "../middleware/authMiddleware.js";
+import { validateId } from "../middleware/validateId.js";
 
 const router = express.Router();
+
+router.param("projectId", validateId);
 
 router.get("/analysis/compare", authenticateToken, compareProjectsController);
 router.post("/analysis/:projectId", authenticateToken, analyzeProjectController);

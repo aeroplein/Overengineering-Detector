@@ -1,22 +1,24 @@
 {
-  "name": "backend",
+  "name": "overengineering-detector",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
-  "scripts": {
-    "dev": "node src/server.js",
-    "test": "node --test test/**/*.test.js"
-  },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
+  "private": true,
+  "description": "Scores whether a project's technology stack fits its scale.",
   "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node --test"
+  },
   "dependencies": {
     "bcrypt": "^6.0.0",
     "dotenv": "^17.4.2",
     "express": "^5.2.1",
     "jsonwebtoken": "^9.0.3",
     "pg": "^8.21.0",
-    "swagger-ui-dist": "^5.32.6"
+    "swagger-ui-dist": "^5.32.6",
+    "zod": "^4.4.3"
   }
 }

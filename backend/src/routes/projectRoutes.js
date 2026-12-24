@@ -12,8 +12,11 @@ import {
 } from "../controllers/projectController.js";
 
 import { authenticateToken } from "../middleware/authMiddleware.js";
+import { validateId } from "../middleware/validateId.js";
 
 const router = express.Router();
+
+router.param("id", validateId);
 
 router.post("/projects", authenticateToken, createProjectController);
 router.get("/projects", authenticateToken, getAllProjectsController);

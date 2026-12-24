@@ -52,8 +52,7 @@ coverage/
 # =========================
 # Lock files (IMPORTANT RULE)
 # =========================
-# keep ONLY ONE package manager lock file
-package-lock.json
+# npm is used here, so package-lock.json is committed
 pnpm-lock.yaml
 yarn.lock
 

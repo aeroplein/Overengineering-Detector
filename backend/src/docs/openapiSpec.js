@@ -110,8 +110,7 @@ export const openApiSpec = {
                         properties: {
                             id: { type: "integer", example: 1 },
                             user_id: { type: "integer", example: 1 },
-                            created_at: { type: "string", format: "date-time" },
-                            updated_at: { type: "string", format: "date-time" }
+                            created_at: { type: "string", format: "date-time" }
                         }
                     }
                 ]
@@ -143,14 +142,17 @@ export const openApiSpec = {
             Scores: {
                 type: "object",
                 properties: {
-                    frontend_score: { type: "number", example: 6 },
-                    backend_score: { type: "number", example: 5 },
-                    infrastructure_score: { type: "number", example: 10 },
-                    penalty_score: { type: "number", example: 8 },
-                    necessary_complexity: { type: "number", example: 10 },
-                    underengineering_score: { type: "number", example: 0 },
-                    total_score: { type: "number", example: 29 },
-                    complexity_direction: { type: "string", example: "overengineering" }
+                    technology_count: { type: "integer", example: 4 },
+                    frontend_score: { type: "integer", example: 6 },
+                    backend_score: { type: "integer", example: 9 },
+                    infrastructure_score: { type: "integer", example: 10 },
+                    stack_score: { type: "integer", example: 25 },
+                    necessary_complexity: { type: "integer", example: 0, description: "Lightest stack that fits the project." },
+                    maximum_complexity: { type: "integer", example: 25, description: "Heaviest stack that fits the project." },
+                    penalty_score: { type: "integer", example: 14, description: "Overengineering points." },
+                    underengineering_score: { type: "integer", example: 0 },
+                    total_score: { type: "integer", example: 14, description: "Distance from a fitting stack. 0 means it fits." },
+                    complexity_direction: { type: "string", enum: ["balanced", "overengineering", "underengineering"] }
                 }
             },
             Analysis: {
@@ -158,7 +160,7 @@ export const openApiSpec = {
                 properties: {
                     id: { type: "integer", example: 10 },
                     project_id: { type: "integer", example: 1 },
-                    evaluation: { type: "string", example: "Moderately complex but acceptable." },
+                    evaluation: { type: "string", example: "Possibly overengineered." },
                     scores: { $ref: "#/components/schemas/Scores" },
                     flags: { type: "array", items: { type: "object" } },
                     recommendations: { type: "array", items: { type: "string" } },
@@ -195,16 +197,6 @@ export const openApiSpec = {
                             message: { type: "string", example: "Server is running" }
                         }
                     })
-                }
-            }
-        },
-        "/db-test": {
-            get: {
-                tags: ["System"],
-                summary: "Check PostgreSQL connection",
-                responses: {
-                    200: jsonResponse("Database timestamp", { type: "array", items: { type: "object" } }),
-                    500: { $ref: "#/components/responses/ServerError" }
                 }
             }
         },
@@ -492,6 +484,7 @@ export const openApiSpec = {
                 requestBody: jsonBody({ $ref: "#/components/schemas/WhatIfPayload" }),
                 responses: {
                     200: jsonResponse("What-if result", { type: "object" }),
+                    400: { $ref: "#/components/responses/BadRequest" },
                     401: { $ref: "#/components/responses/Unauthorized" },
                     404: { $ref: "#/components/responses/NotFound" },
                     500: { $ref: "#/components/responses/ServerError" }

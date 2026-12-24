@@ -6,9 +6,11 @@ import {
     generateEvaluation,
     generateFlags,
     generateRadar,
-    generateRecommendations
+    generateRecommendations,
+    generateRiskLevel,
+    generateSuggestions
 } from "./scoringService.js";
-import { generateAiExplanation } from "./aiExplanationService.js";
+import { generateExplanation } from "./explanationService.js";
 
 const getOwnedProject = async (projectId, userId) => {
     const result = await pool.query(
@@ -49,59 +51,13 @@ const getTechnologiesByIds = async (technologyIds) => {
     return result.rows;
 };
 
-export const generateSuggestions = (project, technologies, flags) => {
-    const flagNames = new Set(flags.map((flag) => flag.flag_name));
-    const suggestions = [];
-
-    for (const technology of technologies) {
-        if (technology.alternatives) {
-            suggestions.push({
-                technology: technology.name,
-                suggestion: `Consider ${technology.alternatives} if it better fits the current project scale.`
-            });
-        }
-    }
-
-    if (flagNames.has("PREMATURE_OPTIMIZATION")) {
-        suggestions.push({
-            technology: "Infrastructure",
-            suggestion: "Delay heavy infrastructure until traffic or reliability needs justify it."
-        });
-    }
-
-    if (flagNames.has("UNDERENGINEERED_FOR_SCALE") || flagNames.has("THIN_STACK_FOR_SCALE")) {
-        suggestions.push({
-            technology: "Core stack",
-            suggestion: "Add the minimum backend, database, and deployment support expected for this scale."
-        });
-    }
-
-    if (project.scale === "Personal" && technologies.length > 6) {
-        suggestions.push({
-            technology: "Project scope",
-            suggestion: "Remove nonessential tools until the project has a proven need for them."
-        });
-    }
-
-    return suggestions.length > 0 ? suggestions : [{
-        technology: "Current stack",
-        suggestion: "No major alternatives needed for the selected context."
-    }];
-};
-
 const buildAnalysisPayload = (project, technologies) => {
     const scores = calculateScores(project, technologies);
     const evaluation = generateEvaluation(scores);
-    const flags = generateFlags(project, technologies, scores);
-    const recommendations = generateRecommendations(flags);
-    const suggestions = generateSuggestions(project, technologies, flags);
-    const ai_explanation = generateAiExplanation({
-        project,
-        technologies,
-        scores,
-        flags,
-        recommendations
-    });
+    const flags = generateFlags(project, technologies);
+    const recommendations = generateRecommendations(flags, scores);
+    const suggestions = generateSuggestions(technologies, scores);
+    const explanation = generateExplanation({ project, scores, evaluation, recommendations });
 
     return {
         scores,
@@ -109,9 +65,10 @@ const buildAnalysisPayload = (project, technologies) => {
         flags,
         recommendations,
         suggestions,
-        badge: generateBadge(scores, flags),
+        badge: generateBadge(scores),
+        risk_level: generateRiskLevel(scores),
         radar: generateRadar(scores),
-        ai_explanation
+        explanation
     };
 };
 
@@ -145,7 +102,6 @@ export const analyzeProject = async (projectId, userId) => {
         );
 
         const analysis = analysisResult.rows[0];
-        analysis.ai_explanation = payload.ai_explanation;
 
         for (const flag of payload.flags) {
             await client.query(
@@ -173,8 +129,9 @@ export const analyzeProject = async (projectId, userId) => {
             recommendations: payload.recommendations,
             suggestions: payload.suggestions,
             badge: payload.badge,
+            risk_level: payload.risk_level,
             radar: payload.radar,
-            ai_explanation: payload.ai_explanation
+            explanation: payload.explanation
         };
     } catch (error) {
         await client.query("ROLLBACK");
@@ -198,10 +155,9 @@ export const runWhatIfAnalysis = async (projectId, userId, requestPayload) => {
         scale: requestPayload.scale || project.scale,
         visibility: requestPayload.visibility || project.visibility
     };
-    const technologyIds = Array.isArray(requestPayload.technologyIds)
-        ? requestPayload.technologyIds.map((id) => Number(id))
-        : [];
-    const technologies = await getTechnologiesByIds(technologyIds);
+    const technologies = requestPayload.technologyIds === undefined
+        ? await getProjectTechnologiesForAnalysis(projectId)
+        : await getTechnologiesByIds(requestPayload.technologyIds.map((id) => Number(id)));
     const payload = buildAnalysisPayload(simulatedProject, technologies);
 
     return {
@@ -215,8 +171,9 @@ export const runWhatIfAnalysis = async (projectId, userId, requestPayload) => {
         recommendations: payload.recommendations,
         suggestions: payload.suggestions,
         badge: payload.badge,
+        risk_level: payload.risk_level,
         radar: payload.radar,
-        ai_explanation: payload.ai_explanation
+        explanation: payload.explanation
     };
 };
 

@@ -1,40 +1,21 @@
 import assert from "assert";
 import test from "node:test";
 import fs from "fs";
+import os from "os";
 import path from "path";
-import { fileURLToPath } from "url";
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const envPath = path.resolve(__dirname, "../.env");
-const envBackupPath = path.resolve(__dirname, "../.env.test-backup");
-
-// Helper to back up and restore env
-const backupEnv = () => {
-    if (fs.existsSync(envPath)) {
-        fs.copyFileSync(envPath, envBackupPath);
-    }
-};
-
-const restoreEnv = () => {
-    if (fs.existsSync(envBackupPath)) {
-        fs.copyFileSync(envBackupPath, envPath);
-        if (fs.existsSync(envBackupPath)) {
-            fs.unlinkSync(envBackupPath);
-        }
-    } else if (fs.existsSync(envPath)) {
-        fs.unlinkSync(envPath);
-    }
-};
+// A temporary file, so the developer's real .env is never touched.
+const directory = fs.mkdtempSync(path.join(os.tmpdir(), "env-test-"));
+const envPath = path.join(directory, ".env");
+process.env.ENV_FILE = envPath;
 
 test.describe("env.js automatic secret generation", () => {
     test.beforeEach(() => {
-        backupEnv();
-        // Clear process.env.JWT_SECRET
         delete process.env.JWT_SECRET;
     });
 
-    test.afterEach(() => {
-        restoreEnv();
+    test.after(() => {
+        fs.rmSync(directory, { recursive: true });
     });
 
     test("should generate new .env file with JWT_SECRET if it does not exist", async () => {

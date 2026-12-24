@@ -2,7 +2,6 @@ import express from "express";
 import "./config/env.js";
 import path from "path";
 import { fileURLToPath } from "url";
-import pool from "./config/db.js";
 import projectRoutes from "./routes/projectRoutes.js";
 import analysisRoutes from "./routes/analysisRoutes.js";
 import technologyRoutes from "./routes/technologyRoutes.js";
@@ -68,15 +67,17 @@ app.get("/openapi.json", (req, res) => {
     res.json(openApiSpec);
 });
 
-app.get("/db-test", async (req, res) => {
-    try {
-        const result = await pool.query("SELECT NOW()");
-        res.json(result.rows);
+app.use((req, res) => {
+    res.status(404).json({ error: "Not found." });
+});
 
-    } catch (error) {
-        console.error(error);
-        res.status(500).json({ error: "Internal Server Error" });
+app.use((error, req, res, next) => {
+    if (error.type === "entity.parse.failed") {
+        return res.status(400).json({ error: "Request body is not valid JSON." });
     }
+
+    console.error(error);
+    res.status(error.status || 500).json({ error: "Request failed." });
 });
 
 const PORT = Number(process.env.PORT || 3001);
