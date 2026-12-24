@@ -1,6 +1,9 @@
+import { extractToken } from "../middleware/authMiddleware.js";
 import {
+    getUserFromToken,
+    loginUser,
     registerUser,
-    loginUser
+    signOutUser
 } from "../services/authService.js";
 import {
     normalizeAuthPayload,
@@ -62,7 +65,19 @@ export const loginController = async (req, res) => {
     }
 };
 
-export const logoutController = (req, res) => {
-    res.clearCookie("token", { httpOnly: true, sameSite: "lax" });
-    res.status(200).json({ message: "Signed out." });
+export const logoutController = async (req, res) => {
+    try {
+        const token = extractToken(req);
+        const user = token ? await getUserFromToken(token) : null;
+
+        if (user) {
+            await signOutUser(user.id);
+        }
+
+        res.clearCookie("token", { httpOnly: true, sameSite: "lax" });
+        res.status(200).json({ message: "Signed out." });
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ error: "Failed to sign out." });
+    }
 };

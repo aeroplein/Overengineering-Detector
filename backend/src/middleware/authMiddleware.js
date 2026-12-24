@@ -1,8 +1,6 @@
-import jwt from "jsonwebtoken";
+import { getUserFromToken } from "../services/authService.js";
 
-const getJwtSecret = () => process.env.JWT_SECRET;
-
-const extractToken = (req) => {
+export const extractToken = (req) => {
     try {
         // Prefer the HTTP-only cookie set by the login endpoint
         const cookieHeader = req?.headers?.cookie || "";
@@ -29,20 +27,22 @@ const extractToken = (req) => {
     return null;
 };
 
-export const authenticateToken = (req, res, next) => {
+export const authenticateToken = async (req, res, next) => {
     const token = extractToken(req);
 
     if (!token) {
         return res.status(401).json({ error: "Authorization token is required." });
     }
 
-    try {
-        const decoded = jwt.verify(token, getJwtSecret());
-        req.user = decoded;
-        next();
-    } catch (error) {
+    // The account is read on every request, so a role change or a sign-out applies at once.
+    const user = await getUserFromToken(token);
+
+    if (!user) {
         return res.status(403).json({ error: "Invalid or expired token." });
     }
+
+    req.user = user;
+    next();
 };
 
 export const authorizeAdmin = (req, res, next) => {

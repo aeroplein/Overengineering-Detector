@@ -57,18 +57,7 @@ app.get("/api-docs", (req, res) => {
     res.send(`<!doctype html>
 <html lang="en">
 ...
-        window.onload = () => {
-            window.ui = SwaggerUIBundle({
-                url: "/openapi.json",
-                dom_id: "#swagger-ui",
-                presets: [
-                    SwaggerUIBundle.presets.apis,
-                    SwaggerUIStandalonePreset
-                ],
-                layout: "StandaloneLayout",
-                persistAuthorization: true
-            });
-        };
+    <script src="/api-docs/init.js"></script>
 ...
 </html>`);
 });
@@ -78,7 +67,7 @@ app.get("/api-docs", (req, res) => {
 * **How it works**:
   1. Renders a container `<div id="swagger-ui"></div>`.
   2. Loads Swagger UI CSS and JavaScript assets (served from the static middleware configuration).
-  3. Executes `SwaggerUIBundle({...})`, pointing it to `/openapi.json` to load the API definition object.
+  3. Loads `/api-docs/init.js` (`backend/src/docs/swaggerInit.js`), which calls `SwaggerUIBundle({...})` with `/openapi.json`. It is a separate file because the Content Security Policy blocks inline scripts.
   4. Swagger UI then dynamically constructs the developer documentation page, letting developers view endpoints and run test requests directly in the browser.
 
 ---
@@ -187,51 +176,33 @@ export default server;
 
 This module handles authentication (determining *who* a user is via JWTs) and authorization (determining *what* permissions a user has).
 
-### JWT Secret Key Retrieval (`getJwtSecret`)
-
-```javascript
-const getJwtSecret = () => process.env.JWT_SECRET;
-```
-
-#### 1. What is this function?
-It is a utility helper that returns the secret cryptographic key used to **sign** (when generating) and **verify** (when validating) JSON Web Tokens (JWT).
-
-#### 2. How does the logic work?
-* **`process.env.JWT_SECRET`**: It reads the `JWT_SECRET` variable from your environment variables (populated from the `.env` file).
-* **Guaranteed Configuration**: Because the application automatically generates a secure random secret key if it is missing or set to a placeholder, and because the Zod environment schema validates and ensures it is defined, there is no need for insecure hardcoded fallback strings. If the key is not configured, the validation will fail early at server startup.
-
----
-
 ### JWT Authentication Middleware (`authenticateToken`)
 
 ```javascript
-export const authenticateToken = (req, res, next) => {
+export const authenticateToken = async (req, res, next) => {
     const token = extractToken(req);
 
     if (!token) {
         return res.status(401).json({ error: "Authorization token is required." });
     }
 
-    try {
-        const decoded = jwt.verify(token, getJwtSecret());
-        req.user = decoded;
-        next();
-    } catch (error) {
+    const user = await getUserFromToken(token);
+
+    if (!user) {
         return res.status(403).json({ error: "Invalid or expired token." });
     }
+
+    req.user = user;
+    next();
 };
 ```
 
-#### 1. What is this function?
-It is an Express **middleware** function. In Express, middleware functions execute during the lifecycle of a request to the server, having access to the request object (`req`), the response object (`res`), and the `next` function to proceed.
-
-#### 2. How the logic works:
-1. **Extracts the Token**: Calls `extractToken(req)` to search for the JWT in either cookies or the `Authorization: Bearer` header.
-2. **Aborts if Missing**: If no token is found (`!token`), it intercepts the request and returns a `401 Unauthorized` response. The request is stopped immediately and never reaches your route controllers.
-3. **Verifies the Token**: Inside a `try/catch` block, it validates the token using `jwt.verify(token, getJwtSecret())`.
-4. **Attaches User Data**: If verification is successful, it attaches the decoded token payload (which contains `id`, `email`, and `role`) directly onto the request object as `req.user`. This makes the logged-in user's details available to all subsequent middleware and controllers.
-5. **Calls `next()`**: Invokes `next()` to hand off control to the next handler in the route definition.
-6. **Handles Invalid/Expired Tokens**: If `jwt.verify` throws an error (e.g. if the token expired or was modified/tampered with), the `catch` block intercepts the error and returns a `403 Forbidden` response.
+#### How the logic works:
+1. **Extracts the token** from the cookie or the `Authorization: Bearer` header.
+2. **Stops if it is missing** with `401 Unauthorized`.
+3. **Checks the token** with `getUserFromToken`, which verifies the signature and the expiry date and then reads the account from the database (see section 7).
+4. **Stops if it is not valid** with `403 Forbidden`.
+5. **Continues** with the current `id`, `email` and `role` in `req.user`.
 
 ---
 
@@ -250,7 +221,7 @@ export const authorizeAdmin = (req, res, next) => {
 This is a **Role-Based Access Control (RBAC) middleware**. While `authenticateToken` verifies *who* the user is, `authorizeAdmin` verifies if they have the *correct role/permissions* to access sensitive, administrative-level endpoints (such as managing technologies).
 
 #### 2. How the logic works step-by-step:
-1. **Pre-requisite (Execution Order)**: This middleware is designed to run **after** `authenticateToken`. Since `authenticateToken` successfully verified the token and attached the decoded payload to `req.user`, `authorizeAdmin` can safely inspect `req.user`'s properties.
+1. **Pre-requisite (Execution Order)**: This middleware is designed to run **after** `authenticateToken`. Since `authenticateToken` verified the token and stored the current account in `req.user`, `authorizeAdmin` can safely inspect `req.user`'s properties.
 2. **Check the user's role**:
    * It uses optional chaining (`req.user?.role`) to safely check the user's role. If the user object is missing, or if the role is not exactly `"admin"` (e.g., `"user"`), the request is blocked.
    * The server immediately returns an HTTP `403 Forbidden` status code with a JSON payload: `{ error: "Admin access is required." }`.
@@ -318,7 +289,7 @@ The application connects the projects page to a specific user through a secure, 
    ```
 2. The request first passes through [authenticateToken](backend/src/middleware/authMiddleware.js):
    * It extracts the token using `extractToken(req)`.
-   * It verifies the token using `jwt.verify(token, getJwtSecret())`.
+   * It checks the token with `getUserFromToken(token)`.
    * Upon successful verification, it extracts the user's payload (including the user's database `id`) and attaches it to the request object as `req.user` (i.e., `req.user = decoded;`).
    * It calls `next()` to proceed.
 
@@ -507,82 +478,29 @@ If the aggregation result is `NULL` (such as for Project B), `COALESCE` replaces
 ---
 
 
-## 7. Dynamic Role Assignment & Admin Promotion (backend/src/services/authService.js)
+## 7. Roles and Sign-out (`backend/src/services/authService.js`)
 
-The application handles user roles (e.g. `"user"`, `"admin"`) dynamically during registration and login using [getRoleForEmail](backend/src/services/authService.js).
+### How someone becomes an admin
+Everyone registers as a normal `"user"`. The person who runs the server gives the admin role from the command line, after the account exists:
 
-### What does `getRoleForEmail` do?
-It compares a user's email address with the `ADMIN_EMAIL` configured in the system environment variable (`.env`). If they match, the function assigns the user the `"admin"` role; otherwise, it assigns them the `"user"` role (or their existing role).
-
-```javascript
-const getRoleForEmail = (email, existingRole = "user") => {
-    const adminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
-    return adminEmail && email.toLowerCase() === adminEmail ? "admin" : existingRole;
-};
+```bash
+npm run set-role -- user@example.com admin
 ```
 
-### How the logic works step-by-step:
-1. **Reads Environment Variable**:
-   * Reads `process.env.ADMIN_EMAIL` and uses optional chaining (`?.`) to avoid crashing if it's undefined.
-   * Cleans it up using `.trim()` and `.toLowerCase()` so casing or accidental whitespace won't cause matching mismatches.
-2. **Case-Insensitive Match**:
-   * Compares the input `email.toLowerCase()` against the configured `adminEmail`.
-3. **Determines the Role**:
-   * If they match, returns `"admin"`.
-   * If they do not match, returns the `existingRole` parameter (which defaults to `"user"`).
+An earlier version gave the role to whoever registered with the address in `ADMIN_EMAIL`. The app does not verify email addresses, so a stranger could have registered with it first. The role now depends on access to the server, not on knowing an address.
 
-### How this enables Dynamic Promotions/Demotions:
-* **Registration (`registerUser`)**:
-  * Calls `getRoleForEmail(email)`. The user is immediately saved in the database as `"admin"` if their email matches `ADMIN_EMAIL`.
-* **Login (`loginUser`)**:
-  * Every time a user logs in, the backend calls `getRoleForEmail(user.email, user.role || "user")`.
-  * If the owner changes the `ADMIN_EMAIL` in the `.env` file, the user's role is automatically recalculated.
-  * If a role change is detected, the database is updated dynamically:
-    ```javascript
-    if (role !== user.role) {
-        await pool.query(`UPDATE users SET role = $1 WHERE id = $2`, [role, user.id]);
-    }
-    ```
-  * The newly issued JWT token immediately reflects this change. This allows promoting or demoting admins simply by editing the `.env` file, without needing manual database edits or a complex admin panel.
+### How sign-out works
+A JSON Web Token stays valid until it expires, even after the browser deletes its cookie. To end a session for real, every user has a `token_version`:
 
-### Critique: Is this a good practice?
+1. `loginUser` writes the current version into the token.
+2. `getUserFromToken` accepts a token only if its version still matches the database.
+3. `signOutUser` raises the version, so every older token stops working on every device.
 
-In short: **Generally no for production/large-scale environments (it is an anti-pattern), but highly convenient for development, MVP, or single-developer environments.**
+The same query reads the current role, so a role change applies at once. The cost is one small query per request.
 
-Here is a detailed breakdown of the pros, cons, and alternatives:
-
-#### Pros (Why it is used here)
-1. **Bootstrap Convenience**: Enables a newly registered developer account to instantly gain administrative privileges to test admin-only routes/pages without needing a database seeder script or running manual SQL commands.
-2. **Zero Admin UI Required**: Removes the immediate need for a dedicated user-management dashboard or a role-management interface.
-
-#### Cons (Why it is an anti-pattern in production)
-1. **Config-to-Database Coupling**: The configuration layer (`.env`) directly drives state changes in the database. A database should ideally be the single source of truth for roles/data.
-2. **Unnecessary Write Operations**: Every login checks and potentially writes to the database if roles diverge.
-3. **Limited Scale**: Supports only a single hardcoded admin email. If you need multiple administrators, this approach fails or requires parsing lists of emails (e.g. comma-separated), which quickly becomes fragile.
-   * If the administrator changes `ADMIN_EMAIL` in the environment to promote a *new* email, the *old* admin email still remains an admin in the database when they log in! This is because `getRoleForEmail` falls back to `existingRole` (which is `"admin"` in the database) when the email doesn't match the new env variable.
-   * Conversely, it leaves orphaned database records with elevated roles that are no longer tracked in the configuration.
-5. **Security Risks**: Privileged roles should be carefully audited. Having roles driven by environment variables makes it easier to accidentally escalate privileges or lose track of who has admin rights.
-
-#### Best Practice Alternatives
-* **Database Seeders**: Assign the admin role via a database migrations/seed script during deployment.
-* **Database-Driven Roles**: Manage roles strictly inside the database. Build a simple UI where existing admins can search for users and toggle their role.
-* **Identity Provider Integration**: Integrate with a dedicated authentication service (like Firebase, Auth0, Keycloak) where roles are managed inside the directory metadata.
-
-#### Blueprint for Future Refactoring
-To transition this app to standard practices in the future, follow these steps:
-1. **Remove dynamic environment checks** from [authService.js](backend/src/services/authService.js):
-   * Remove the `getRoleForEmail` function entirely.
-   * In `registerUser`, set the default insert role parameter to a static `'user'`.
-   * In `loginUser`, read `user.role` straight from the database row and sign it into the JWT token without executing any `UPDATE` statements.
-2. **Create a Seeder script** `backend/src/scripts/seedAdmin.js` to create the initial admin user using `bcrypt.hash(password)` and inserting the user directly with the `'admin'` role:
-   ```javascript
-   // Run once on setup
-   const result = await pool.query(
-       "INSERT INTO users (email, password_hash, role) VALUES ($1, $2, 'admin') ON CONFLICT DO NOTHING",
-       [email, hash]
-   );
-   ```
-3. **Build an Admin route** `PUT /api/admin/users/:id/role` protected by `authenticateToken` and `authorizeAdmin` so existing admins can promote or demote other users securely.
+### Protection against guessing
+* An address can fail to log in 10 times in 15 minutes. Successful logins do not count.
+* When the email is unknown, the password is still compared with a placeholder hash. The response takes the same time, so it does not reveal which emails exist.
 
 ---
 
@@ -664,12 +582,11 @@ Here is how each function behaves under the hood:
 ```mermaid
 graph TD
     subgraph Registration
-    Reg[registerUser] --> CheckExist{Email exists?}
-    CheckExist -->|Yes| RetNull[Return null]
-    CheckExist -->|No| HashPass[Hash password with Bcrypt]
-    HashPass --> GetRole[Determine Initial Role]
-    GetRole --> DBInsert[Insert user into DB]
-    DBInsert --> RetUser[Return new user object]
+    Reg[registerUser] --> HashPass[Hash password with Bcrypt]
+    HashPass --> DBInsert[Insert user into DB]
+    DBInsert --> Exists{Email already used?}
+    Exists -->|Yes| RetNull[Return null]
+    Exists -->|No| RetUser[Return new user object]
     end
 
     subgraph Login
@@ -679,35 +596,30 @@ graph TD
     UserCheck -->|Yes| CompPass[Compare password hashes]
     CompPass --> PassCheck{Password matches?}
     PassCheck -->|No| RetNull2
-    PassCheck -->|Yes| SyncRole[Sync role with ADMIN_EMAIL]
-    SyncRole --> GenJWT[Sign JWT token]
+    PassCheck -->|Yes| GenJWT[Sign JWT token]
     GenJWT --> RetSession[Return token & user metadata]
     end
 ```
 
 #### 1. `registerUser({ email, password })`
-* **Purpose**: Creates a new user profile securely in the database.
-* **Input**: A single object containing the user's `email` and plaintext `password`.
+* **Purpose**: Creates a new account with the `"user"` role.
 * **Execution Flow**:
-  1. Issues a `SELECT` query to verify if the email is already registered. If it is, the process halts and returns `null`.
-  2. Runs `bcrypt.hash(password, 10)` to safely hash the plaintext password.
-  3. Invokes `getRoleForEmail(email)` to check if this user matches the environment variable `ADMIN_EMAIL`.
-  4. Inserts a new record into the `users` table, returning the generated `id`, `email`, `role`, and creation timestamp.
+  1. Runs `bcrypt.hash(password, 10)` to hash the password.
+  2. Inserts the user. If the email already exists, the database adds nothing and the function returns `null`.
 
 #### 2. `loginUser({ email, password })`
-* **Purpose**: Authenticates a user's credentials and issues an active session token.
-* **Input**: A single object containing the `email` and `password`.
+* **Purpose**: Checks the credentials and issues a session token.
 * **Execution Flow**:
-  1. Queries the database to find the user matching the given email. If none is found, returns `null`.
-  2. Uses `bcrypt.compare(password, user.password_hash)` to securely verify the input password. If they do not match, returns `null`.
-  3. Compares their database role with their email against `ADMIN_EMAIL` using `getRoleForEmail`. If the configurations differ, it runs an `UPDATE` query to automatically promote/demote the database role to match.
-  4. Calls `jwt.sign()` to issue a JSON Web Token containing the user's ID, email, and role, expiring in the configured `JWT_EXPIRES_IN` time.
-  5. Returns both the signed JWT string and basic user metadata to the controller.
+  1. Finds the user by email.
+  2. Compares the password with `bcrypt.compare`, or with a placeholder hash when the email is unknown. If they do not match, returns `null`.
+  3. Signs a token that contains the user's id and `token_version`. It expires after `JWT_EXPIRES_IN`.
 
-#### 3. `verifyToken(token)`
-* **Purpose**: Decodes and cryptographically validates a JWT token.
-* **Input**: A string representing the token.
-* **Returns**: The decoded user payload (containing `id`, `email`, and `role`) if the signature is valid and has not expired; otherwise, it throws a JSONWebToken validation error.
+#### 3. `getUserFromToken(token)`
+* **Purpose**: Turns a token into the current account.
+* **Returns**: The user's `id`, `email` and `role` from the database, or `null` if the token is invalid, expired or signed out.
+
+#### 4. `signOutUser(userId)`
+* **Purpose**: Raises `token_version`, which ends every open session of the user.
 
 ---
 

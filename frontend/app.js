@@ -1009,11 +1009,11 @@ els.exportReportButton.addEventListener("click", () => {
                 <h2>Suggestions</h2>
                 <ul>${(state.lastDashboard?.suggestions || state.lastAnalysis.suggestions || []).map((item) => `<li>${escapeHtml(item.technology)}: ${escapeHtml(item.suggestion)}</li>`).join("")}</ul>
             </section>
-            <script>window.print();</script>
         </body>
         </html>
     `);
     reportWindow.document.close();
+    reportWindow.print();
 });
 
 bootstrapApp();

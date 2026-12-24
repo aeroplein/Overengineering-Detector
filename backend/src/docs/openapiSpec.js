@@ -222,6 +222,7 @@ export const openApiSpec = {
                     }),
                     400: { $ref: "#/components/responses/BadRequest" },
                     409: jsonResponse("Email already registered", { $ref: "#/components/schemas/Error" }),
+                    429: jsonResponse("Too many attempts", { $ref: "#/components/schemas/Error" }),
                     500: { $ref: "#/components/responses/ServerError" }
                 }
             }
@@ -235,6 +236,7 @@ export const openApiSpec = {
                     200: jsonResponse("Logged in", { type: "object", properties: { user: { $ref: "#/components/schemas/User" } } }),
                     400: { $ref: "#/components/responses/BadRequest" },
                     401: { $ref: "#/components/responses/Unauthorized" },
+                    429: jsonResponse("Too many attempts", { $ref: "#/components/schemas/Error" }),
                     500: { $ref: "#/components/responses/ServerError" }
                 }
             }
@@ -242,7 +244,7 @@ export const openApiSpec = {
         "/auth/logout": {
             post: {
                 tags: ["Auth"],
-                summary: "Clear the JWT cookie",
+                summary: "End every session of the user and clear the JWT cookie",
                 responses: { 200: jsonResponse("Signed out", { type: "object", properties: { message: { type: "string" } } }) }
             }
         },

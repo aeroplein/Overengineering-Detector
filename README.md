@@ -14,7 +14,7 @@ A full-stack web app with a REST API, a PostgreSQL database and a rule-based sco
 |---|---|
 | Backend | Node.js, Express 5, Zod |
 | Database | PostgreSQL |
-| Authentication | JWT in an HttpOnly cookie, bcrypt |
+| Authentication | JWT in an HttpOnly cookie, bcrypt, rate limits |
 | Frontend | HTML, CSS and JavaScript, no framework |
 | API documentation | OpenAPI 3, Swagger UI |
 | Tests | Node.js test runner |
@@ -34,6 +34,7 @@ A full-stack web app with a REST API, a PostgreSQL database and a rule-based sco
 - **Consistency is tested, not assumed.** One test runs about 140,000 combinations of technologies, scale and traffic and fails on any contradiction.
 - **Explainable results.** The rules are fixed and documented. The same input always gives the same answer.
 - **Private by default.** Every project query is limited to its owner, and all values reach the database as query parameters.
+- **Hardened sign-in.** Failed logins are limited, signing out ends the session on the server, and nobody can register as an admin.
 - **All-or-nothing saves.** An analysis and its flags and recommendations are written in one database transaction.
 
 ## What changed in the latest version
@@ -46,6 +47,8 @@ After the course, the project got a full review. These were the main problems an
 | The badge could say "High Risk" while the text said "acceptable" | One verdict, shared by every part of the result |
 | The documented install steps failed | Reproducible install with a lockfile, checked against a new database |
 | The tests needed a running database and changed the local `.env` | The tests run on their own and leave local files alone |
+| Anyone who registered with the configured admin email became an admin | The role is given only from the server's command line |
+| Unlimited password guesses, and a token that still worked after sign-out | 10 failed logins per 15 minutes, and sign-out cancels every token |
 | An invalid id caused a server error | Clear `400` responses, and JSON for every error |
 
 ## How scoring works
@@ -116,7 +119,7 @@ You need Node.js 20 or later and PostgreSQL.
    cp .env.example .env
    ```
 
-   Set `DB_PASSWORD` in `.env`. Change `ADMIN_EMAIL` to your own address: whoever registers with it becomes the admin. `JWT_SECRET` is generated on the first start.
+   Set `DB_PASSWORD` in `.env`. `JWT_SECRET` is generated on the first start.
 
 4. Start the app:
 
@@ -126,13 +129,23 @@ You need Node.js 20 or later and PostgreSQL.
 
    Open http://localhost:3001. The API documentation is at http://localhost:3001/api-docs.
 
+5. To use the admin panel, register in the app and then give your account the admin role:
+
+   ```bash
+   npm run set-role -- you@example.com admin
+   ```
+
+If you already have a database from an older version, run the last SQL file again. It adds the new column.
+
+**Publishing the app:** set `NODE_ENV=production` so that cookies require HTTPS and the database certificate is checked. Set `TRUST_PROXY` to the number of proxies in front of the app. If your database provider uses its own certificate authority, set `DB_SSL_CA` to the path of its certificate.
+
 ## Tests
 
 ```bash
 npm test
 ```
 
-18 tests cover the scoring rules, the result text and the settings file. They need no database.
+21 tests cover the scoring rules, the result text, the settings file, the login limit and the security headers. They need no database.
 
 ## API
 
@@ -162,10 +175,11 @@ backend/
     config/        settings and database connection
     controllers/   request handling
     docs/          OpenAPI specification
-    middleware/    authentication and id checks
+    middleware/    authentication, rate limits, security headers, id checks
     routes/
     services/      business logic, scoring rules
     utils/         input validation
+  scripts/         give or remove the admin role
   test/
 frontend/          index.html, app.js, styles.css
 sql_scripts/       tables, seed data, descriptions
@@ -188,6 +202,7 @@ erDiagram
         string email UK
         string password_hash
         string role
+        int token_version
         timestamp created_at
     }
     PROJECTS {
@@ -242,7 +257,7 @@ erDiagram
 ## Known limits
 
 - `visibility` is stored but does nothing yet: every project is visible only to its owner.
-- An email that was once an admin stays an admin after `ADMIN_EMAIL` changes.
+- Email addresses are not verified, and the registration form tells you when an address is already in use.
 - It checks technologies, not code. It cannot tell whether a tool is used well.
 - History entries saved before the scoring fix keep their old scores.
 

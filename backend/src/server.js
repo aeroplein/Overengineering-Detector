@@ -7,8 +7,8 @@ import analysisRoutes from "./routes/analysisRoutes.js";
 import technologyRoutes from "./routes/technologyRoutes.js";
 import { openApiSpec } from "./docs/openapiSpec.js";
 import authRoutes from "./routes/authRoutes.js";
+import { securityHeaders } from "./middleware/securityHeaders.js";
 import swaggerUiDist from "swagger-ui-dist";
-
 
 const app = express();
 const __filename = fileURLToPath(import.meta.url);
@@ -16,9 +16,16 @@ const __dirname = path.dirname(__filename);
 const frontendPath = path.resolve(__dirname, "../../frontend");
 const swaggerUiPath = swaggerUiDist.getAbsoluteFSPath();
 
+app.disable("x-powered-by");
+// The number of proxies in front of the app. The login limit needs the real client address.
+app.set("trust proxy", Number(process.env.TRUST_PROXY || 0));
+app.use(securityHeaders);
 app.use(express.json());
 app.use(express.static(frontendPath));
 app.use("/api-docs/assets", express.static(swaggerUiPath));
+app.get("/api-docs/init.js", (req, res) => {
+    res.sendFile(path.join(__dirname, "docs/swaggerInit.js"));
+});
 
 app.get("/api-docs", (req, res) => {
     res.send(`<!doctype html>
@@ -33,20 +40,7 @@ app.get("/api-docs", (req, res) => {
     <div id="swagger-ui"></div>
     <script src="/api-docs/assets/swagger-ui-bundle.js"></script>
     <script src="/api-docs/assets/swagger-ui-standalone-preset.js"></script>
-    <script>
-        window.onload = () => {
-            window.ui = SwaggerUIBundle({
-                url: "/openapi.json",
-                dom_id: "#swagger-ui",
-                presets: [
-                    SwaggerUIBundle.presets.apis,
-                    SwaggerUIStandalonePreset
-                ],
-                layout: "StandaloneLayout",
-                persistAuthorization: true
-            });
-        };
-    </script>
+    <script src="/api-docs/init.js"></script>
 </body>
 </html>`);
 });
